@@ -54,6 +54,8 @@ JSON: {{"reply_text": "reply in guest's language", "commands": [{{"action": "...
 
     async def execute(self, task: Task, session_context: dict) -> SkillResult:
         from src.llm.types import LLMMessage
+        from src.llm.tool_loop import run_tool_loop
+
         messages = [
             LLMMessage(role="system", content=self.prompt),
             LLMMessage(role="user", content=json.dumps({
@@ -61,9 +63,21 @@ JSON: {{"reply_text": "reply in guest's language", "commands": [{{"action": "...
                 "params": task.params, "session": session_context,
             }, ensure_ascii=False)),
         ]
-        response = await self._llm.complete(messages, tools=self.get_tools_for_llm())
+
+        # Build tool handlers from skill tools
+        handlers = {t.name: t.execute for t in self.tools}
+
+        llm_tools = self.get_tools_for_llm()
+        final_text = await run_tool_loop(
+            llm_client=self._llm,
+            messages=messages,
+            tools=llm_tools,
+            tool_handlers=handlers,
+            max_iterations=5,
+        )
+
         try:
-            data = json.loads(response.content)
+            data = json.loads(final_text)
             return SkillResult(reply_text=data.get("reply_text", ""), commands=data.get("commands", []))
         except json.JSONDecodeError:
-            return SkillResult(reply_text="抱歉，无法理解该指令", commands=[])
+            return SkillResult(reply_text=final_text or "抱歉，无法理解该指令", commands=[])

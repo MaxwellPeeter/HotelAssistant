@@ -37,3 +37,10 @@ class LLMToolCall:
     id: str
     name: str
     arguments: dict
+
+
+@dataclass
+class LLMToolResult:
+    tool_use_id: str
+    name: str
+    content: str  # JSON string of the tool output
