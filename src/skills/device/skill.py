@@ -73,7 +73,7 @@ JSON: {{"reply_text": "reply in guest's language", "commands": [{{"action": "...
             messages=messages,
             tools=llm_tools,
             tool_handlers=handlers,
-            max_iterations=5,
+            # max_iterations defaults from settings.tool_loop_max_iterations
         )
 
         try:
