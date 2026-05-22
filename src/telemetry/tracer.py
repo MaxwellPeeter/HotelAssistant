@@ -10,12 +10,14 @@ class Tracer:
     def __init__(self):
         self._traces: dict[str, Span] = {}
         self._completed: list[dict] = []
+        self._metrics: dict[str, dict] = {}  # trace_id → metrics dict
 
     def start_trace(self, room_id: str, lang: str) -> Span:
         trace_id = uuid.uuid4().hex[:24]
         root = Span(name="request", kind=SpanKind.AGENT, trace_id=trace_id,
                     attributes={"room_id": room_id, "lang": lang})
         self._traces[trace_id] = root
+        self._metrics[trace_id] = {"total_prompt_tokens": 0, "total_completion_tokens": 0, "total_llm_calls": 0, "tool_calls": 0, "tool_errors": 0}
         _current_trace.set(root)
         return root
 
@@ -28,9 +30,16 @@ class Tracer:
             parent.add_child(span)
         return span
 
+    def accumulate_metric(self, trace_id: str, key: str, delta: int = 1):
+        if trace_id in self._metrics:
+            self._metrics[trace_id][key] = self._metrics[trace_id].get(key, 0) + delta
+
     @contextmanager
     def span(self, name: str, kind: SpanKind):
         span = self.start_span(name, kind)
+        # Push this span onto the context var so nested spans are children
+        previous = _current_trace.get()
+        _current_trace.set(span)
         try:
             yield span
         except Exception as e:
@@ -39,6 +48,8 @@ class Tracer:
             raise
         else:
             span.finish(SpanStatus.OK)
+        finally:
+            _current_trace.set(previous)  # restore parent
 
     def finish_trace(self, trace_id: str | None = None):
         if trace_id is None:
@@ -46,6 +57,11 @@ class Tracer:
         else:
             root = self._traces.get(trace_id)
         if root:
+            # Copy accumulated metrics to root span attributes
+            if root.trace_id in self._metrics:
+                for k, v in self._metrics[root.trace_id].items():
+                    root.attributes[k] = root.attributes.get(k, 0) + v
+                del self._metrics[root.trace_id]
             root.finish()
             self._completed.append(root.to_dict())
             self._traces.pop(root.trace_id, None)

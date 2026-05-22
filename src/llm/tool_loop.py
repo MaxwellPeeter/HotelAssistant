@@ -4,6 +4,7 @@ import logging
 from src.config import settings
 from src.llm.client import LLMClient
 from src.llm.types import LLMMessage, LLMTool, LLMResponse
+from src.telemetry.span import SpanKind
 
 logger = logging.getLogger("hotel.tool_loop")
 
@@ -15,6 +16,7 @@ async def run_tool_loop(
     tool_handlers: dict,
     max_iterations: int = None,
     request_id: str = "",
+    tracer=None,
 ) -> str:
     if max_iterations is None:
         max_iterations = settings.tool_loop_max_iterations
@@ -32,7 +34,18 @@ async def run_tool_loop(
 
     while iteration < max_iterations:
         iteration += 1
-        response = await llm_client.complete(working_messages, tools=tools, request_id=request_id)
+
+        # LLM call with optional span
+        if tracer:
+            with tracer.span(f"llm:iter{iteration}", SpanKind.LLM) as llm_span:
+                llm_span.set_attribute("iteration", iteration)
+                response = await llm_client.complete(working_messages, tools=tools, request_id=request_id)
+                llm_span.set_attribute("prompt_tokens", response.usage.prompt_tokens)
+                llm_span.set_attribute("completion_tokens", response.usage.completion_tokens)
+                model = getattr(llm_client._adapter, 'model', '?') if hasattr(llm_client, '_adapter') else '?'
+                llm_span.set_attribute("model", model)
+        else:
+            response = await llm_client.complete(working_messages, tools=tools, request_id=request_id)
 
         # Parse response for tool calls
         tool_calls = _extract_tool_calls(response)
@@ -62,8 +75,21 @@ async def run_tool_loop(
             handler = tool_handlers.get(tc["name"])
             logger.debug("req=%s | executing_tool | name=%s | args=%s",
                         request_id, tc["name"], json.dumps(tc["input"], ensure_ascii=False)[:500])
+            if tracer:
+                with tracer.span(f"tool:{tc['name']}", SpanKind.TOOL) as tool_span:
+                    tool_span.set_attribute("tool_name", tc["name"])
+                    tool_span.set_attribute("args", json.dumps(tc["input"], ensure_ascii=False))
+                    if handler:
+                        result = await handler(tc["input"])
+                        tool_span.set_attribute("success", True)
+                        tool_span.add_event("tool_result", result=json.dumps(result, ensure_ascii=False))
+                    else:
+                        tool_span.set_attribute("success", False)
+            else:
+                if handler:
+                    result = await handler(tc["input"])
+
             if handler:
-                result = await handler(tc["input"])
                 logger.debug("req=%s | tool_result | name=%s | result=%s",
                             request_id, tc["name"], json.dumps(result, ensure_ascii=False)[:500])
                 tool_results.append({

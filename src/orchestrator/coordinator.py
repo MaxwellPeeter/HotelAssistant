@@ -7,6 +7,7 @@ from src.llm.client import LLMClient
 from src.llm.types import LLMMessage
 from src.safety.rules import SAFETY_DENY_LIST
 from src.safety.validator import SafetyValidator, HookResult
+from src.telemetry.span import SpanKind
 
 logger = logging.getLogger("hotel.coordinator")
 
@@ -38,7 +39,7 @@ class Coordinator:
             self._safety = SafetyValidator(SAFETY_DENY_LIST)
         return self._safety
 
-    async def plan(self, user_text: str, session: dict, request_id: str = "") -> dict:
+    async def plan(self, user_text: str, session: dict, request_id: str = "", tracer=None) -> dict:
         normalized = self._normalize(user_text)
         logger.debug("req=%s | original=%s | normalized=%s", request_id, user_text, normalized)
         if not normalized.strip():
@@ -54,7 +55,7 @@ class Coordinator:
         if not segments or all(not s.strip() for s in segments):
             logger.warning("req=%s | empty_plan | reason=no_segments_after_normalize | original=%s", request_id, user_text)
             return self._reject_plan("empty_input")
-        plan = await self._generate_plan(segments, session, request_id)
+        plan = await self._generate_plan(segments, session, request_id, tracer=tracer)
         if "plan_id" not in plan or not plan["plan_id"]:
             plan["plan_id"] = f"p-{uuid.uuid4().hex[:12]}"
 
@@ -82,7 +83,7 @@ class Coordinator:
     def _safety_precheck(self, text: str) -> HookResult:
         return self._get_safety().validate_safety("user_input", {"text": text})
 
-    async def _generate_plan(self, segments: list[str], session: dict, request_id: str = "") -> dict:
+    async def _generate_plan(self, segments: list[str], session: dict, request_id: str = "", tracer=None) -> dict:
         lang = session.get("lang", "zh")
         skill_descriptions = self._registry.descriptions_for_prompt()
 
@@ -113,7 +114,14 @@ JSON: {{"lang": "{lang}", "tasks": [{{"skill": "...", "intent": "...", "target":
             LLMMessage(role="system", content=system_prompt),
             LLMMessage(role="user", content=f"Session: {json.dumps(session, ensure_ascii=False)}\nGuest: {'; '.join(segments)}"),
         ]
-        response = await self._llm.complete(messages)
+        if tracer:
+            with tracer.span("llm:intent_planning", SpanKind.LLM) as llm_span:
+                llm_span.set_attribute("model", getattr(self._llm._adapter, 'model', 'unknown'))
+                response = await self._llm.complete(messages, request_id=request_id)
+                llm_span.set_attribute("prompt_tokens", response.usage.prompt_tokens)
+                llm_span.set_attribute("completion_tokens", response.usage.completion_tokens)
+        else:
+            response = await self._llm.complete(messages, request_id=request_id)
         try:
             plan = json.loads(response.content)
             logger.info("req=%s | plan_generated | lang=%s | plan_id=%s | tasks=%s",

@@ -52,7 +52,7 @@ class DeviceSkill(Skill):
 ## Output
 JSON: {{"reply_text": "reply in guest's language", "commands": [{{"action": "...", "params": {{...}}}}]}}"""
 
-    async def execute(self, task: Task, session_context: dict) -> SkillResult:
+    async def execute(self, task: Task, session_context: dict, request_id: str = "", tracer=None) -> SkillResult:
         from src.llm.types import LLMMessage
         from src.llm.tool_loop import run_tool_loop
 
@@ -73,6 +73,8 @@ JSON: {{"reply_text": "reply in guest's language", "commands": [{{"action": "...
             messages=messages,
             tools=llm_tools,
             tool_handlers=handlers,
+            request_id=request_id,
+            tracer=tracer,
             # max_iterations defaults from settings.tool_loop_max_iterations
         )
 

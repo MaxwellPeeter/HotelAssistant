@@ -51,7 +51,7 @@ class ServiceSkill(Skill):
 ## Output
 JSON: {{"reply_text": "...", "commands": [{{"action": "...", "params": {{...}}}}]}}"""
 
-    async def execute(self, task: Task, session_context: dict) -> SkillResult:
+    async def execute(self, task: Task, session_context: dict, **kwargs) -> SkillResult:
         from src.llm.types import LLMMessage
         messages = [
             LLMMessage(role="system", content=self.prompt),

@@ -64,6 +64,6 @@ class Skill:
     def get_tools_for_llm(self) -> list[LLMTool]:
         return [t.to_llm_tool() for t in self.tools]
 
-    async def execute(self, task: Task, session_context: dict) -> SkillResult:
+    async def execute(self, task: Task, session_context: dict, **kwargs) -> SkillResult:
         """子类覆写此方法实现具体 Skill 逻辑"""
         raise NotImplementedError

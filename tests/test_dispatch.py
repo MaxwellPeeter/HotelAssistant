@@ -11,7 +11,7 @@ class StubDeviceSkill(Skill):
     description = "Control devices"
     allowed_tools = ["set_device_state"]
 
-    async def execute(self, task, session):
+    async def execute(self, task, session, **kwargs):
         return SkillResult(reply_text="已关灯", commands=[{"action": "set_light", "params": {"on": False}}])
 
 
@@ -19,7 +19,7 @@ class FailingSkill(Skill):
     name = "failing"
     description = "Always fails"
 
-    async def execute(self, task, session):
+    async def execute(self, task, session, **kwargs):
         raise RuntimeError("skill error")
 
 
