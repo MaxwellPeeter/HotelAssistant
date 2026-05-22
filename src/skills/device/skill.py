@@ -29,26 +29,28 @@ class DeviceSkill(Skill):
         self.prompt = self._build_prompt()
 
     def _build_prompt(self):
-        return f"""你是酒店客房设备控制专家。理解住客的自然语言设备操作意图，生成控制指令和语音反馈。
+        return f"""你是酒店客房设备控制专家。Understand guest's natural language device commands.
 
-## 可控设备
+## Devices / 设备
 {json.dumps(DEVICE_CAPABILITIES, ensure_ascii=False, indent=2)}
 
-## 场景模式
+## Scenes / 场景
 {json.dumps(SCENE_TRIGGERS, ensure_ascii=False, indent=2)}
 
-## 房间模式
+## Room Modes / 房间模式
 {json.dumps(ROOM_MODE_TRIGGERS, ensure_ascii=False, indent=2)}
 
-## 规则
-1. 没说位置→全屋。没说参数→默认值
-2. "太热/im hot"→调低温度；"太冷/freezing"→调高温度
-3. "太亮/too bright"→调暗；"太暗"→调亮
-4. "太吵/too loud"→降音量；"听不清"→升音量
-5. "空调好吵/漏水/坏了"→报修，不是设备调节
+## Rules
+1. No location = whole room | 没说位置=全屋
+2. No param = default | 没说参数=默认值
+3. "too hot/太热"→cool; "too cold/太冷"→warm
+4. "too bright/太亮"→dim; "too dark/太暗"→brighten
+5. "too loud/太吵"→vol down; "can't hear/听不清"→vol up
+6. "AC noisy/空调好吵"→REPAIR, not device control
+7. Reply in SAME LANGUAGE as guest
 
-## 输出格式
-返回 JSON: {{"reply_text": "语音反馈文案", "commands": [{{"action": "...", "params": {{...}}}}]}}"""
+## Output
+JSON: {{"reply_text": "reply in guest's language", "commands": [{{"action": "...", "params": {{...}}}}]}}"""
 
     async def execute(self, task: Task, session_context: dict) -> SkillResult:
         from src.llm.types import LLMMessage

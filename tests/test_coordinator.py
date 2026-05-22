@@ -73,3 +73,16 @@ async def test_coordinator_generates_plan(coordinator):
 async def test_coordinator_handles_empty_input(coordinator):
     plan = await coordinator.plan("嗯", {"room_id": "1206", "lang": "zh"})
     assert plan.get("error") or len(plan.get("tasks", [])) == 0
+
+
+def test_coordinator_normalize_strips_yue_fillers():
+    c = Coordinator.__new__(Coordinator)
+    result = c._normalize("唔該幫我開燈啦")
+    assert "唔該" not in result
+    assert "啦" not in result
+
+
+def test_coordinator_normalize_strips_en_fillers():
+    c = Coordinator.__new__(Coordinator)
+    result = c._normalize("um, well, can you turn on the lights?")
+    assert result == "can you turn on the lights?"

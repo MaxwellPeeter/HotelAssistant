@@ -52,9 +52,9 @@ class Coordinator:
         return plan
 
     def _normalize(self, text: str) -> str:
-        text = STUTTER_PATTERN.sub(r"\1", text)
         for word in FILLER_WORDS["zh"] + FILLER_WORDS["yue"] + FILLER_WORDS["en"]:
             text = text.replace(word, "")
+        text = STUTTER_PATTERN.sub(r"\1", text)
         match = SELF_CORRECT_PATTERN.search(text)
         if match:
             text = text[match.end():].strip(",， ")
@@ -74,28 +74,36 @@ class Coordinator:
         return self._get_safety().validate_safety("user_input", {"text": text})
 
     async def _generate_plan(self, segments: list[str], session: dict) -> dict:
+        lang = session.get("lang", "zh")
         skill_descriptions = self._registry.descriptions_for_prompt()
 
-        system_prompt = f"""你是酒店语音助手的前置理解模块。解析住客的语音转写文本，生成结构化执行计划。
+        prompts = {
+            "zh": "你是酒店语音助手的前置理解模块。解析住客的语音转写文本，生成结构化执行计划。",
+            "yue": "你係酒店語音助手嘅前置理解模塊。解析住客嘅語音轉寫文本，生成結構化執行計劃。",
+            "en": "You are the pre-processing module of a hotel voice assistant. Parse guest speech-to-text into structured execution plan.",
+        }
+        rules = {
+            "zh": ["没说位置=当前房间", "没说数量=1", "太热/太冷=调节温度", "设备故障→报修", "闲聊→chitchat"],
+            "en": ["No location=current room", "No quantity=1", "Too hot/cold=adjust temp", "Device fault→repair", "Chat→chitchat"],
+            "yue": ["冇講位置=當前房間", "冇講數量=1", "太熱/太凍=調節溫度", "設備故障→報修", "閒聊→chitchat"],
+        }
+        lang_rules = rules.get(lang, rules["zh"])
 
-# 可用 Skill
+        system_prompt = f"""{prompts.get(lang, prompts["zh"])}
+
+# Skills
 {skill_descriptions}
 
-# 输出格式
-返回 JSON: {{"lang": "zh"|"yue"|"en", "tasks": [{{"skill": "skill_name", "intent": "action", "target": "device_or_service", "params": {{}}}}], "context_refs": {{"room_scope": "current_room"}}}}
+# Rules
+{chr(10).join(f"{i+1}. {r}" for i, r in enumerate(lang_rules))}
 
-# 核心规则
-1. 没说位置=当前房间，没说数量=1
-2. "太热/太冷"=感受即指令，自动判断调节方向
-3. 设备故障("空调好吵/漏水/坏了")→报修而非调节
-4. 复合指令每个动作一个 task
-5. 闲聊→标记为 chitchat skill"""
+# Output
+JSON: {{"lang": "{lang}", "tasks": [{{"skill": "...", "intent": "...", "target": "...", "params": {{}}}}]}}"""
 
         messages = [
             LLMMessage(role="system", content=system_prompt),
-            LLMMessage(role="user", content=f"会话: {json.dumps(session, ensure_ascii=False)}\n\n住客说: {'; '.join(segments)}"),
+            LLMMessage(role="user", content=f"Session: {json.dumps(session, ensure_ascii=False)}\nGuest: {'; '.join(segments)}"),
         ]
-
         response = await self._llm.complete(messages)
         try:
             plan = json.loads(response.content)
@@ -103,7 +111,7 @@ class Coordinator:
                 return self._reject_plan("Plan schema validation failed")
             return plan
         except json.JSONDecodeError:
-            return self._reject_plan("无法解析意图")
+            return self._reject_plan("Unable to parse intent")
 
     def _validate_plan_schema(self, plan: dict) -> bool:
         if "tasks" not in plan or not isinstance(plan["tasks"], list):
