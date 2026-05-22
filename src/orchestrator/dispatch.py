@@ -95,7 +95,13 @@ class Dispatcher:
                     logger.debug("req=%s | pre_hooks_passed | skill=%s", request_id, task.skill)
 
                 try:
-                    output = await skill.execute(task, session, request_id=request_id, tracer=tracer)
+                    # Strip session to task-relevant fields only — no history
+                    task_session = {
+                        "room_id": session.get("room_id", ""),
+                        "lang": session.get("lang", "zh"),
+                        "ordering_state": session.get("ordering_state"),
+                    } if isinstance(session, dict) else {"room_id": "", "lang": "zh"}
+                    output = await skill.execute(task, task_session, request_id=request_id, tracer=tracer)
                     if self._telemetry:
                         self._telemetry.record_tool_call(task.skill, True)
                 except Exception as e:

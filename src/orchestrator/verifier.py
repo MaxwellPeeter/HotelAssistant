@@ -95,7 +95,7 @@ class Verifier:
             if r.status != "success" or not r.output:
                 continue
             reply = r.output.get("reply_text", "")
-            if reply:
+            if reply and reply not in replies:
                 replies.append(reply)
             for cmd in r.output.get("commands", []):
                 sig = json.dumps(cmd, sort_keys=True, ensure_ascii=False)
