@@ -1,3 +1,5 @@
+import json
+import httpx
 from src.llm.types import LLMMessage, LLMResponse, LLMTool, LLMUsage
 
 
@@ -8,6 +10,46 @@ class AnthropicAdapter:
         self.model = model
         self.api_key = api_key
         self.base_url = base_url or "https://api.anthropic.com"
+        self._client = httpx.AsyncClient(timeout=60.0)
+
+    def _build_headers(self) -> dict:
+        return {
+            "x-api-key": self.api_key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        }
+
+    def _build_request_body(
+        self,
+        messages: list[LLMMessage],
+        tools: list[LLMTool] | None = None,
+        max_tokens: int = 4096,
+    ) -> dict:
+        system_parts = []
+        user_messages = []
+        for m in messages:
+            if m.role == "system":
+                system_parts.append(m.content)
+            else:
+                user_messages.append({"role": m.role, "content": m.content})
+
+        body = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "messages": user_messages,
+        }
+        if system_parts:
+            body["system"] = "\n".join(system_parts)
+        if tools:
+            body["tools"] = [
+                {
+                    "name": t.name,
+                    "description": t.description,
+                    "input_schema": t.parameters,
+                }
+                for t in tools
+            ]
+        return body
 
     async def complete(
         self,
@@ -15,17 +57,33 @@ class AnthropicAdapter:
         tools: list[LLMTool] | None = None,
         **kwargs,
     ) -> LLMResponse:
-        system_prompt = ""
-        user_messages = []
-        for m in messages:
-            if m.role == "system":
-                system_prompt += m.content + "\n"
-            else:
-                user_messages.append(m)
+        body = self._build_request_body(messages, tools=tools)
+        response = await self._client.post(
+            f"{self.base_url}/v1/messages",
+            headers=self._build_headers(),
+            json=body,
+        )
+        if response.status_code != 200:
+            return LLMResponse(
+                content=json.dumps({"error": f"API error {response.status_code}"}),
+                model=self.model,
+                finish_reason="error",
+            )
 
-        # 完整 API 实现在后续 Task 中完成
+        data = response.json()
+        content = ""
+        for block in data.get("content", []):
+            if block.get("type") == "text":
+                content += block.get("text", "")
+
+        usage_raw = data.get("usage", {})
+        usage = LLMUsage(
+            prompt_tokens=usage_raw.get("input_tokens", 0),
+            completion_tokens=usage_raw.get("output_tokens", 0),
+        )
         return LLMResponse(
-            content="",
-            model=self.model,
-            finish_reason="stop",
+            content=content,
+            usage=usage,
+            model=data.get("model", self.model),
+            finish_reason=data.get("stop_reason", "stop"),
         )
