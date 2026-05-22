@@ -11,10 +11,12 @@ class Dispatcher:
         skill_registry: SkillRegistry,
         safety_validator: SafetyValidator,
         max_retries: int = 2,
+        telemetry=None,
     ):
         self._registry = skill_registry
         self._safety = safety_validator
         self._max_retries = max_retries
+        self._telemetry = telemetry
 
     async def dispatch(self, tasks: list[Task], session: dict) -> list[TaskResult]:
         results = await asyncio.gather(
@@ -33,6 +35,8 @@ class Dispatcher:
 
         for attempt in range(self._max_retries + 1):
             pre_result = self._run_pre_hooks(skill, task)
+            if self._telemetry:
+                self._telemetry.record_hook_result("pre", pre_result.exit_code)
             if pre_result.exit_code == 2:
                 return TaskResult(status="blocked", reason=pre_result.message)
             if pre_result.exit_code == 1:
@@ -40,8 +44,12 @@ class Dispatcher:
 
             try:
                 output = await skill.execute(task, session)
+                if self._telemetry:
+                    self._telemetry.record_tool_call(task.skill, True)
             except Exception as e:
                 if attempt < self._max_retries:
+                    if self._telemetry:
+                        self._telemetry.record_retry(attempt, str(e) if attempt > 0 else "unknown")
                     continue
                 return TaskResult(status="failed", reason=str(e))
 
