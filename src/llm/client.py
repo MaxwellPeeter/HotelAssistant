@@ -34,6 +34,16 @@ class LLMClient:
         logger.info("req=%s | calling | model=%s | messages=%d | tools=%d",
                     request_id, getattr(self._adapter, 'model', '?'), len(messages), len(tools or []))
         response = await self._adapter.complete(messages, tools=tools, **kwargs)
+        # Strip markdown code fences from response content
+        content = response.content
+        if content.startswith("```"):
+            lines = content.split("\n")
+            if lines[0].startswith("```"):
+                lines = lines[1:]
+            if lines and lines[-1].strip() == "```":
+                lines = lines[:-1]
+            content = "\n".join(lines).strip()
+            response.content = content
         logger.info("req=%s | response | model=%s | prompt_tokens=%d completion_tokens=%d",
                     request_id, response.model, response.usage.prompt_tokens, response.usage.completion_tokens)
         return response

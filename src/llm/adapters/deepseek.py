@@ -35,6 +35,7 @@ class DeepSeekAdapter:
             "max_tokens": max_tokens,
             "messages": body_messages,
             "thinking": {"type": "disabled"},
+            "response_format": {"type": "json_object"},
         }
         if tools:
             body["tools"] = [
