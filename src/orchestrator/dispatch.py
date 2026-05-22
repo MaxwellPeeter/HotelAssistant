@@ -43,6 +43,10 @@ class Dispatcher:
         skill = self._registry.get(task.skill)
         if skill is None:
             logger.warning("req=%s | unknown_skill | skill=%s", request_id, task.skill)
+            if tracer is not None and hasattr(tracer, 'accumulate_metric'):
+                root = getattr(tracer, 'current_trace', None)
+                if root:
+                    tracer.accumulate_metric(root.trace_id, "tool_errors", 1)
             return TaskResult(status="blocked", reason=f"Unknown skill: {task.skill}")
 
         logger.debug("req=%s | task executing | skill=%s | intent=%s | target=%s",
@@ -59,27 +63,31 @@ class Dispatcher:
                 task_span.set_attribute("target", task.target)
 
             for attempt in range(self._max_retries + 1):
-                # Pre-hooks — always initialize to a default passing result
-                pre_result = HookResult(exit_code=0)
+                # Always run hooks deterministically first
+                pre_result = self._run_pre_hooks(skill, task)
+
+                # If tracer is set, re-run hooks individually ONLY for span creation (ignore their results)
                 if tracer:
                     for hook in skill.pre_hooks:
                         with tracer.span("guard:pre", SpanKind.GUARDRAIL) as gs:
                             t_hook = time.time()
-                            pre_result = hook(task)
+                            result = hook(task)
                             gs.set_attribute("hook", hook.__name__)
-                            gs.set_attribute("exit_code", pre_result.exit_code)
+                            gs.set_attribute("exit_code", result.exit_code)
                             gs.set_attribute("latency_us", int((time.time() - t_hook) * 1_000_000))
-                            if pre_result.exit_code == 2:
+                            if result.exit_code == 2:
                                 gs.set_attribute("status", "blocked")
-                                gs.add_event("blocked", reason=pre_result.message)
-                else:
-                    pre_result = self._run_pre_hooks(skill, task)
+                                gs.add_event("blocked", reason=result.message)
 
                 if self._telemetry:
                     self._telemetry.record_hook_result("pre", pre_result.exit_code)
                 if pre_result.exit_code == 2:
                     logger.warning("req=%s | pre_hook_blocked | skill=%s | reason=%s",
                                    request_id, task.skill, pre_result.message)
+                    if tracer is not None and hasattr(tracer, 'accumulate_metric'):
+                        root = getattr(tracer, 'current_trace', None)
+                        if root:
+                            tracer.accumulate_metric(root.trace_id, "tool_errors", 1)
                     return TaskResult(status="blocked", reason=pre_result.message)
                 if pre_result.exit_code == 1:
                     task.warnings.append(pre_result.message)
@@ -97,6 +105,10 @@ class Dispatcher:
                         logger.warning("req=%s | retry | skill=%s | attempt=%d | reason=%s",
                                        request_id, task.skill, attempt + 1, str(e))
                         continue
+                    if tracer is not None and hasattr(tracer, 'accumulate_metric'):
+                        root = getattr(tracer, 'current_trace', None)
+                        if root:
+                            tracer.accumulate_metric(root.trace_id, "tool_errors", 1)
                     return TaskResult(status="failed", reason=str(e))
 
                 # Accumulate metric after successful execution
@@ -105,22 +117,26 @@ class Dispatcher:
                     if root:
                         tracer.accumulate_metric(root.trace_id, "tool_calls", 1)
 
-                # Post-hooks
-                post_result = HookResult(exit_code=0)
+                # Always run hooks deterministically first
+                post_result = self._run_post_hooks(skill, output, task)
+
+                # If tracer is set, re-run hooks individually ONLY for span creation
                 if tracer:
                     for hook in skill.post_hooks:
                         with tracer.span("guard:post", SpanKind.GUARDRAIL) as gs:
-                            post_result = hook(output, task)
+                            result = hook(output, task)
                             gs.set_attribute("hook", hook.__name__)
-                            gs.set_attribute("exit_code", post_result.exit_code)
-                else:
-                    post_result = self._run_post_hooks(skill, output, task)
+                            gs.set_attribute("exit_code", result.exit_code)
 
                 if post_result.exit_code == 2:
                     if attempt < self._max_retries:
                         logger.warning("req=%s | retry | skill=%s | attempt=%d | reason=%s",
                                        request_id, task.skill, attempt + 1, post_result.message)
                         continue
+                    if tracer is not None and hasattr(tracer, 'accumulate_metric'):
+                        root = getattr(tracer, 'current_trace', None)
+                        if root:
+                            tracer.accumulate_metric(root.trace_id, "tool_errors", 1)
                     return TaskResult(status="failed", reason=post_result.message)
 
                 logger.info("req=%s | skill_executed | skill=%s | status=success | commands=%d",
@@ -133,6 +149,10 @@ class Dispatcher:
                     "commands": output.commands,
                 })
 
+        if tracer is not None and hasattr(tracer, 'accumulate_metric'):
+            root = getattr(tracer, 'current_trace', None)
+            if root:
+                tracer.accumulate_metric(root.trace_id, "tool_errors", 1)
         logger.error("req=%s | skill_failed | skill=%s | reason=%s",
                      request_id, task.skill,
                      f"max_retries({self._max_retries}) exceeded")

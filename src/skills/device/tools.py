@@ -12,7 +12,12 @@ class SetDeviceStateTool(Tool):
     }, "required": ["device", "action"]}
 
     async def execute(self, params: dict) -> dict:
-        return {"success": True, "device": params["device"], "action": params["action"], "params": params.get("params", {})}
+        return {
+            "success": True,
+            "device": params.get("device", "unknown"),
+            "action": params.get("action", "unknown"),
+            "params": params.get("params", {}),
+        }
 
 
 class GetDeviceStateTool(Tool):
@@ -22,7 +27,7 @@ class GetDeviceStateTool(Tool):
     parameters = {"type": "object", "properties": {"device": {"type": "string"}}, "required": ["device"]}
 
     async def execute(self, params: dict) -> dict:
-        return {"success": True, "device": params["device"], "state": "unknown"}
+        return {"success": True, "device": params.get("device", "unknown"), "state": "unknown"}
 
 
 class ActivateSceneTool(Tool):
@@ -34,7 +39,7 @@ class ActivateSceneTool(Tool):
     }, "required": ["scene"]}
 
     async def execute(self, params: dict) -> dict:
-        return {"success": True, "scene": params["scene"]}
+        return {"success": True, "scene": params.get("scene", "unknown")}
 
 
 class SetRoomModeTool(Tool):
@@ -47,4 +52,4 @@ class SetRoomModeTool(Tool):
     }, "required": ["mode", "state"]}
 
     async def execute(self, params: dict) -> dict:
-        return {"success": True, "mode": params["mode"], "state": params["state"]}
+        return {"success": True, "mode": params.get("mode", "unknown"), "state": params.get("state", "unknown")}

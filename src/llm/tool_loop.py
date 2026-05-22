@@ -39,13 +39,25 @@ async def run_tool_loop(
         if tracer:
             with tracer.span(f"llm:iter{iteration}", SpanKind.LLM) as llm_span:
                 llm_span.set_attribute("iteration", iteration)
-                response = await llm_client.complete(working_messages, tools=tools, request_id=request_id)
+                try:
+                    response = await llm_client.complete(working_messages, tools=tools, request_id=request_id)
+                except RuntimeError as e:
+                    logger.error("req=%s | llm_call_failed | error=%s", request_id, str(e))
+                    if iteration == 1:
+                        return json.dumps({"reply_text": "服务暂时不可用，请稍后再试", "commands": []}, ensure_ascii=False)
+                    return response.content if 'response' in dir() else ""
                 llm_span.set_attribute("prompt_tokens", response.usage.prompt_tokens)
                 llm_span.set_attribute("completion_tokens", response.usage.completion_tokens)
                 model = getattr(llm_client._adapter, 'model', '?') if hasattr(llm_client, '_adapter') else '?'
                 llm_span.set_attribute("model", model)
         else:
-            response = await llm_client.complete(working_messages, tools=tools, request_id=request_id)
+            try:
+                response = await llm_client.complete(working_messages, tools=tools, request_id=request_id)
+            except RuntimeError as e:
+                logger.error("req=%s | llm_call_failed | error=%s", request_id, str(e))
+                if iteration == 1:
+                    return json.dumps({"reply_text": "服务暂时不可用，请稍后再试", "commands": []}, ensure_ascii=False)
+                return response.content if 'response' in dir() else ""
 
         # Accumulate metrics after LLM call
         if tracer is not None and hasattr(tracer, 'accumulate_metric'):
@@ -131,6 +143,7 @@ def _extract_tool_calls(response: LLMResponse) -> list[dict]:
         data = json.loads(response.content)
         if isinstance(data, dict) and "tool_calls" in data:
             return data["tool_calls"]
-    except (json.JSONDecodeError, TypeError):
-        pass
+    except (json.JSONDecodeError, TypeError) as e:
+        logger.debug("_extract_tool_calls: non-JSON or invalid response | content=%s | error=%s",
+                     response.content[:200], str(e))
     return []

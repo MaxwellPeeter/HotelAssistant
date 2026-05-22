@@ -64,6 +64,8 @@ class Tracer:
                 del self._metrics[root.trace_id]
             root.finish()
             self._completed.append(root.to_dict())
+            if len(self._completed) > 500:
+                self._completed = self._completed[-200:]
             self._traces.pop(root.trace_id, None)
             _current_trace.set(None)
 

@@ -18,7 +18,7 @@ class AddToCartTool(Tool):
     parameters = {"type": "object", "properties": {"item": {"type": "string"}, "quantity": {"type": "integer", "default": 1}}, "required": ["item"]}
 
     async def execute(self, params):
-        return {"success": True, "item": params["item"], "quantity": params.get("quantity", 1)}
+        return {"success": True, "item": params.get("item", ""), "quantity": params.get("quantity", 1)}
 
 
 class RemoveFromCartTool(Tool):
@@ -48,7 +48,7 @@ class ModifyQuantityTool(Tool):
     parameters = {"type": "object", "properties": {"item": {"type": "string"}, "quantity": {"type": "integer"}}, "required": ["item", "quantity"]}
 
     async def execute(self, params):
-        return {"success": True, "item": params["item"], "quantity": params["quantity"]}
+        return {"success": True, "item": params.get("item", ""), "quantity": params.get("quantity", 0)}
 
 
 class AddNoteTool(Tool):
@@ -58,7 +58,7 @@ class AddNoteTool(Tool):
     parameters = {"type": "object", "properties": {"note": {"type": "string"}}, "required": ["note"]}
 
     async def execute(self, params):
-        return {"success": True, "note": params["note"]}
+        return {"success": True, "note": params.get("note", "")}
 
 
 class ConfirmOrderTool(Tool):
@@ -88,4 +88,4 @@ class ConfigureMealSetTool(Tool):
     parameters = {"type": "object", "properties": {"set_type": {"type": "string"}, "choices": {"type": "object"}}, "required": ["set_type"]}
 
     async def execute(self, params):
-        return {"success": True, "set": params["set_type"], "choices": params.get("choices", {})}
+        return {"success": True, "set": params.get("set_type", ""), "choices": params.get("choices", {})}

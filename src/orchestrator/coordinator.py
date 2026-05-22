@@ -117,11 +117,19 @@ JSON: {{"lang": "{lang}", "tasks": [{{"skill": "...", "intent": "...", "target":
         if tracer:
             with tracer.span("llm:intent_planning", SpanKind.LLM) as llm_span:
                 llm_span.set_attribute("model", getattr(self._llm._adapter, 'model', 'unknown'))
-                response = await self._llm.complete(messages, request_id=request_id)
+                try:
+                    response = await self._llm.complete(messages, request_id=request_id)
+                except RuntimeError as e:
+                    logger.error("req=%s | llm_call_failed | error=%s", request_id, str(e))
+                    return self._reject_plan("LLM service unavailable")
                 llm_span.set_attribute("prompt_tokens", response.usage.prompt_tokens)
                 llm_span.set_attribute("completion_tokens", response.usage.completion_tokens)
         else:
-            response = await self._llm.complete(messages, request_id=request_id)
+            try:
+                response = await self._llm.complete(messages, request_id=request_id)
+            except RuntimeError as e:
+                logger.error("req=%s | llm_call_failed | error=%s", request_id, str(e))
+                return self._reject_plan("LLM service unavailable")
 
         # Accumulate metrics after LLM call
         if tracer is not None and hasattr(tracer, 'accumulate_metric'):

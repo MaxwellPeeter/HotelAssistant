@@ -19,7 +19,7 @@ class CallServiceTool(Tool):
     }
 
     async def execute(self, params):
-        return {"success": True, "service": params["type"]}
+        return {"success": True, "service": params.get("type", "unknown")}
 
 
 class AddDeliveryItemTool(Tool):
@@ -36,7 +36,7 @@ class AddDeliveryItemTool(Tool):
     }
 
     async def execute(self, params):
-        return {"success": True, "item": params["item"], "quantity": params.get("quantity", 1)}
+        return {"success": True, "item": params.get("item", ""), "quantity": params.get("quantity", 1)}
 
 
 class SetAlarmTool(Tool):
@@ -98,4 +98,4 @@ class ReportRepairTool(Tool):
     }
 
     async def execute(self, params):
-        return {"success": True, "repair_type": params["type"]}
+        return {"success": True, "repair_type": params.get("type", "unknown")}

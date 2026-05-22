@@ -64,17 +64,19 @@ class AnthropicAdapter:
     ) -> LLMResponse:
         body = self._build_request_body(messages, tools=tools)
         logger.debug("request_body | %s", json.dumps(body, ensure_ascii=False, default=str))
-        response = await self._client.post(
-            f"{self.base_url}/v1/messages",
-            headers=self._build_headers(),
-            json=body,
-        )
-        if response.status_code != 200:
-            return LLMResponse(
-                content=json.dumps({"error": f"API error {response.status_code}"}),
-                model=self.model,
-                finish_reason="error",
+        try:
+            response = await self._client.post(
+                f"{self.base_url}/v1/messages",
+                headers=self._build_headers(),
+                json=body,
             )
+        except httpx.TimeoutException:
+            logger.error("api_timeout | model=%s", self.model)
+            raise RuntimeError(f"LLM API timeout after {self._client.timeout}s")
+        if response.status_code != 200:
+            error_msg = f"Anthropic API error {response.status_code}: {response.text[:500]}"
+            logger.error("api_error | status=%d | body=%s", response.status_code, response.text[:500])
+            raise RuntimeError(error_msg)
 
         data = response.json()
         logger.debug("response_body | %s", json.dumps(data, ensure_ascii=False, default=str))

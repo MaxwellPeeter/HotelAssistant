@@ -54,17 +54,19 @@ class DeepSeekAdapter:
     ) -> LLMResponse:
         body = self._build_request_body(messages, tools=tools)
         logger.debug("request_body | %s", json.dumps(body, ensure_ascii=False, default=str))
-        response = await self._client.post(
-            f"{self.base_url}/chat/completions",
-            headers=self._build_headers(),
-            json=body,
-        )
-        if response.status_code != 200:
-            return LLMResponse(
-                content=json.dumps({"error": f"DeepSeek API error {response.status_code}: {response.text}"}),
-                model=self.model,
-                finish_reason="error",
+        try:
+            response = await self._client.post(
+                f"{self.base_url}/chat/completions",
+                headers=self._build_headers(),
+                json=body,
             )
+        except httpx.TimeoutException:
+            logger.error("api_timeout | model=%s", self.model)
+            raise RuntimeError(f"LLM API timeout after {self._client.timeout}s")
+        if response.status_code != 200:
+            error_msg = f"DeepSeek API error {response.status_code}: {response.text[:500]}"
+            logger.error("api_error | status=%d | body=%s", response.status_code, response.text[:500])
+            raise RuntimeError(error_msg)
 
         data = response.json()
         logger.debug("response_body | %s", json.dumps(data, ensure_ascii=False, default=str))
@@ -73,6 +75,9 @@ class DeepSeekAdapter:
 
         # Extract text content
         content = message.get("content", "") or ""
+
+        # Extract reasoning/thinking content from DeepSeek V4
+        reasoning = message.get("reasoning_content", "")
 
         # Extract tool calls (OpenAI format)
         raw_tool_calls = message.get("tool_calls", [])
@@ -93,12 +98,14 @@ class DeepSeekAdapter:
             content = json.dumps({
                 "text": content,
                 "tool_calls": parsed_tool_calls,
+                "reasoning": reasoning,
             }, ensure_ascii=False)
 
         usage_raw = data.get("usage", {})
+        reasoning_tokens = usage_raw.get("completion_tokens_details", {}).get("reasoning_tokens", 0)
         usage = LLMUsage(
             prompt_tokens=usage_raw.get("prompt_tokens", 0),
-            completion_tokens=usage_raw.get("completion_tokens", 0),
+            completion_tokens=usage_raw.get("completion_tokens", 0) + reasoning_tokens,
         )
         return LLMResponse(
             content=content,
