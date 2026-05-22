@@ -36,7 +36,7 @@ class Tool:
     """Skill 可调用的工具基类"""
     name: str = ""
     description: str = ""
-    parameters: dict = field(default_factory=dict)
+    parameters: dict = {}
     is_readonly: bool = False
 
     def to_llm_tool(self) -> LLMTool:
@@ -54,10 +54,10 @@ class Skill:
     """Skill 基类"""
     name: str = ""
     description: str = ""
-    allowed_tools: list[str] = field(default_factory=list)
-    pre_hooks: list[Callable[[Task], HookResult]] = field(default_factory=list)
-    post_hooks: list[Callable[[SkillResult, Task], HookResult]] = field(default_factory=list)
-    tools: list[Tool] = field(default_factory=list)
+    allowed_tools: list[str] = []
+    pre_hooks: list[Callable[[Task], HookResult]] = []
+    post_hooks: list[Callable[[SkillResult, Task], HookResult]] = []
+    tools: list[Tool] = []
     prompt: str = ""
     model: str = "default"
 
