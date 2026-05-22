@@ -3,7 +3,7 @@ import redis.asyncio as aioredis
 
 from src.config import settings
 from src.llm.client import LLMClient
-from src.llm.adapters.anthropic import AnthropicAdapter
+from src.llm.adapters.deepseek import DeepSeekAdapter
 from src.skills.registry import SkillRegistry
 from src.skills.device.skill import DeviceSkill
 from src.skills.service.skill import ServiceSkill
@@ -20,7 +20,7 @@ from src.gateway.ws_handler import start_server
 
 
 async def main():
-    adapter = AnthropicAdapter(
+    adapter = DeepSeekAdapter(
         model=settings.llm_model,
         api_key=settings.llm_api_key,
         base_url=settings.llm_base_url,

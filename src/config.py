@@ -4,9 +4,9 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     model_config = {"env_prefix": "HA_"}
 
-    llm_provider: str = "anthropic"
-    llm_model: str = "claude-sonnet-4-6"
-    llm_api_key: str = ""
+    llm_provider: str = "deepseek"
+    llm_model: str = "deepseek-v4-pro"
+    llm_api_key: str = "sk-a3e06661c1e643bab43456b3ff5f43dd"
     llm_base_url: str = ""
 
     redis_url: str = "redis://localhost:6379/0"

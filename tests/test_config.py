@@ -3,7 +3,7 @@ from src.config import Settings
 
 def test_settings_defaults():
     s = Settings()
-    assert s.llm_provider == "anthropic"
+    assert s.llm_provider == "deepseek"
     assert s.ws_port == 8765
     assert s.session_ttl_seconds == 86400
 
