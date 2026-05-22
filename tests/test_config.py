@@ -1,11 +1,8 @@
 from src.config import Settings
 
 
-def test_settings_defaults():
-    import os
-    for key in list(os.environ):
-        if key.startswith("HA_"):
-            del os.environ[key]
+def test_settings_defaults(monkeypatch):
+    monkeypatch.setenv("HA_LOG_LEVEL", "INFO")
     s = Settings()
     assert s.llm_provider == "deepseek"
     assert s.llm_model == "deepseek-v4-pro"
