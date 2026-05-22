@@ -71,10 +71,21 @@ class AnthropicAdapter:
             )
 
         data = response.json()
-        content = ""
+        content_parts = []
+        tool_calls = []
         for block in data.get("content", []):
             if block.get("type") == "text":
-                content += block.get("text", "")
+                content_parts.append(block.get("text", ""))
+            elif block.get("type") == "tool_use":
+                tool_calls.append({
+                    "id": block.get("id", ""),
+                    "name": block.get("name", ""),
+                    "input": block.get("input", {}),
+                })
+
+        content = "\n".join(content_parts)
+        if tool_calls:
+            content = json.dumps({"text": content, "tool_calls": tool_calls}, ensure_ascii=False)
 
         usage_raw = data.get("usage", {})
         usage = LLMUsage(
