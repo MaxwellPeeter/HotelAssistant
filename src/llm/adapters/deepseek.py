@@ -28,7 +28,11 @@ class DeepSeekAdapter:
             max_tokens = self._max_tokens
         body_messages = []
         for m in messages:
-            body_messages.append({"role": m.role, "content": m.content})
+            content = m.content
+            # Append JSON constraint to system messages
+            if m.role == "system":
+                content += "\n\nOutput must be raw JSON without any Markdown code fences or additional text."
+            body_messages.append({"role": m.role, "content": content})
 
         body = {
             "model": self.model,
