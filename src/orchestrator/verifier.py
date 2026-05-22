@@ -20,6 +20,12 @@ class Verifier:
         logger.debug("req=%s | conflict_check | conflicts=%d", request_id, len(conflicts))
         issues.extend(conflicts)
 
+        # 完整 task_results 快照
+        logger.debug("req=%s | task_results_full | %s", request_id,
+                     json.dumps([{"status": r.status, "reason": r.reason,
+                                  "output": r.output} for r in task_results],
+                                ensure_ascii=False))
+
         # Check 2: 完成度
         if not task_results:
             issues.append({"type": "missing", "severity": "block", "message": "没有任何执行结果"})

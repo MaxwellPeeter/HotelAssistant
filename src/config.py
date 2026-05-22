@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     model_config = {"env_prefix": "HA_", "env_file": ".env"}
 
     # --- Logging ---
-    log_level: str = "INFO"
+    log_level: str = "DEBUG"
     log_path: str = "logs/hotel-assistant.log"
     log_retention_days: int = 30
 

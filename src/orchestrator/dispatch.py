@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import time
 
 from src.config import settings
 from src.skills.base import Task, TaskResult, SkillResult
@@ -46,7 +47,9 @@ class Dispatcher:
                      request_id, task.skill, task.intent, task.target)
 
         for attempt in range(self._max_retries + 1):
+            t_hook = time.time()
             pre_result = self._run_pre_hooks(skill, task)
+            hook_latency_us = int((time.time() - t_hook) * 1_000_000)
             if self._telemetry:
                 self._telemetry.record_hook_result("pre", pre_result.exit_code)
             if pre_result.exit_code == 2:
@@ -56,7 +59,7 @@ class Dispatcher:
             if pre_result.exit_code == 1:
                 task.warnings.append(pre_result.message)
             if pre_result.exit_code == 0:
-                logger.debug("req=%s | pre_hooks_passed | skill=%s", request_id, task.skill)
+                logger.debug("req=%s | pre_hooks_passed | skill=%s | latency_us=%d", request_id, task.skill, hook_latency_us)
 
             try:
                 output = await skill.execute(task, session)

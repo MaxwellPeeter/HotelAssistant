@@ -1,6 +1,9 @@
 import json
+import logging
 import httpx
 from src.llm.types import LLMMessage, LLMResponse, LLMTool, LLMUsage
+
+logger = logging.getLogger("hotel.llm")
 
 
 class AnthropicAdapter:
@@ -60,6 +63,7 @@ class AnthropicAdapter:
         **kwargs,
     ) -> LLMResponse:
         body = self._build_request_body(messages, tools=tools)
+        logger.debug("request_body | %s", json.dumps(body, ensure_ascii=False, default=str))
         response = await self._client.post(
             f"{self.base_url}/v1/messages",
             headers=self._build_headers(),
@@ -73,6 +77,7 @@ class AnthropicAdapter:
             )
 
         data = response.json()
+        logger.debug("response_body | %s", json.dumps(data, ensure_ascii=False, default=str))
         content_parts = []
         tool_calls = []
         for block in data.get("content", []):

@@ -1,6 +1,9 @@
 import json
+import logging
 import httpx
 from src.llm.types import LLMMessage, LLMResponse, LLMTool, LLMUsage
+
+logger = logging.getLogger("hotel.llm")
 
 
 class DeepSeekAdapter:
@@ -50,6 +53,7 @@ class DeepSeekAdapter:
         self, messages: list[LLMMessage], tools: list[LLMTool] | None = None, **kwargs
     ) -> LLMResponse:
         body = self._build_request_body(messages, tools=tools)
+        logger.debug("request_body | %s", json.dumps(body, ensure_ascii=False, default=str))
         response = await self._client.post(
             f"{self.base_url}/chat/completions",
             headers=self._build_headers(),
@@ -63,6 +67,7 @@ class DeepSeekAdapter:
             )
 
         data = response.json()
+        logger.debug("response_body | %s", json.dumps(data, ensure_ascii=False, default=str))
         choice = data.get("choices", [{}])[0]
         message = choice.get("message", {})
 

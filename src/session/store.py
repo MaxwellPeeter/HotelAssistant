@@ -107,8 +107,9 @@ class SessionStore:
                 self._ttl,
                 json.dumps(session.to_dict(), ensure_ascii=False),
             )
-            logger.debug("save | room_id=%s | history_count=%d | ttl=%ds",
-                         session.room_id, len(session.history), self._ttl)
+            logger.debug("save | room_id=%s | history_count=%d | ttl=%ds | data=%s",
+                         session.room_id, len(session.history), self._ttl,
+                         json.dumps(session.to_dict(), ensure_ascii=False))
         except Exception as e:
             logger.error("operation_failed | action=save | room_id=%s | error=%s",
                          session.room_id, e)
@@ -123,8 +124,8 @@ class SessionStore:
         found = data is not None
         if data:
             session_data = json.loads(data)
-            logger.debug("load | room_id=%s | found=true | history_count=%d",
-                         room_id, len(session_data.get("history", [])))
+            logger.debug("load | room_id=%s | found=true | data=%s",
+                         room_id, data if isinstance(data, str) else data.decode())
         else:
             logger.debug("load | room_id=%s | found=false", room_id)
         if data is None:
