@@ -69,7 +69,7 @@ async def handle_connection(
             plan_span.set_attribute("user_text", user_text)
             plan_span.add_event("normalize", text=coordinator._normalize(user_text))
 
-            plan = await coordinator.plan(user_text, session.to_dict())
+            plan = await coordinator.plan(user_text, session.to_dict(), request_id=msg_id)
 
             plan_span.set_attribute("lang", plan.get("lang", ""))
             plan_span.set_attribute("task_count", len(plan.get("tasks", [])))
@@ -110,7 +110,7 @@ async def handle_connection(
                                 pre_span.set_attribute("message", pre_result.message)
                             telemetry.record_hook_result("pre", pre_result.exit_code)
 
-            task_results = await dispatcher.dispatch(tasks, session.to_dict())
+            task_results = await dispatcher.dispatch(tasks, session.to_dict(), request_id=msg_id)
 
             for i, tr in enumerate(task_results):
                 with tracer.span(f"task:{tasks[i].skill}", SpanKind.EVALUATOR) as eval_span:
@@ -122,7 +122,7 @@ async def handle_connection(
         # ---- Phase 3: Verify ----
         verify_start = time.time()
         with tracer.span("phase:verify", SpanKind.AGENT) as verify_span:
-            verdict = verifier.verify(plan, task_results)
+            verdict = verifier.verify(plan, task_results, request_id=msg_id)
             verify_span.set_attribute("verdict", verdict["verdict"])
             verify_span.set_attribute("issue_count", len(verdict.get("issues", [])))
         verify_span.set_attribute("latency_ms", int((time.time() - verify_start) * 1000))

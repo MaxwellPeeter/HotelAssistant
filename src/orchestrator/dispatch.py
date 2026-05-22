@@ -1,9 +1,13 @@
 import asyncio
+import json
+import logging
 
 from src.skills.base import Task, TaskResult, SkillResult
 from src.skills.registry import SkillRegistry
 from src.safety.validator import SafetyValidator, HookResult
 
+
+logger = logging.getLogger("hotel.dispatch")
 
 class Dispatcher:
     def __init__(
@@ -18,9 +22,10 @@ class Dispatcher:
         self._max_retries = max_retries
         self._telemetry = telemetry
 
-    async def dispatch(self, tasks: list[Task], session: dict) -> list[TaskResult]:
+    async def dispatch(self, tasks: list[Task], session: dict, request_id: str = "") -> list[TaskResult]:
+        logger.info("req=%s | task_count=%d | dispatch_mode=parallel", request_id, len(tasks))
         results = await asyncio.gather(
-            *[self._execute_with_retry(t, session) for t in tasks],
+            *[self._execute_with_retry(t, session, request_id) for t in tasks],
             return_exceptions=True,
         )
         return [
@@ -28,19 +33,27 @@ class Dispatcher:
             for r in results
         ]
 
-    async def _execute_with_retry(self, task: Task, session: dict) -> TaskResult:
+    async def _execute_with_retry(self, task: Task, session: dict, request_id: str = "") -> TaskResult:
         skill = self._registry.get(task.skill)
         if skill is None:
+            logger.warning("req=%s | unknown_skill | skill=%s", request_id, task.skill)
             return TaskResult(status="blocked", reason=f"Unknown skill: {task.skill}")
+
+        logger.debug("req=%s | task executing | skill=%s | intent=%s | target=%s",
+                     request_id, task.skill, task.intent, task.target)
 
         for attempt in range(self._max_retries + 1):
             pre_result = self._run_pre_hooks(skill, task)
             if self._telemetry:
                 self._telemetry.record_hook_result("pre", pre_result.exit_code)
             if pre_result.exit_code == 2:
+                logger.warning("req=%s | pre_hook_blocked | skill=%s | reason=%s",
+                               request_id, task.skill, pre_result.message)
                 return TaskResult(status="blocked", reason=pre_result.message)
             if pre_result.exit_code == 1:
                 task.warnings.append(pre_result.message)
+            if pre_result.exit_code == 0:
+                logger.debug("req=%s | pre_hooks_passed | skill=%s", request_id, task.skill)
 
             try:
                 output = await skill.execute(task, session)
@@ -50,20 +63,32 @@ class Dispatcher:
                 if attempt < self._max_retries:
                     if self._telemetry:
                         self._telemetry.record_retry(attempt, str(e) if attempt > 0 else "unknown")
+                    logger.warning("req=%s | retry | skill=%s | attempt=%d | reason=%s",
+                                   request_id, task.skill, attempt + 1, str(e))
                     continue
                 return TaskResult(status="failed", reason=str(e))
 
             post_result = self._run_post_hooks(skill, output, task)
             if post_result.exit_code == 2:
                 if attempt < self._max_retries:
+                    logger.warning("req=%s | retry | skill=%s | attempt=%d | reason=%s",
+                                   request_id, task.skill, attempt + 1, post_result.message)
                     continue
                 return TaskResult(status="failed", reason=post_result.message)
 
+            logger.info("req=%s | skill_executed | skill=%s | status=success | commands=%d",
+                        request_id, task.skill, len(output.commands))
+            logger.debug("req=%s | skill_result | reply_text=%s | commands=%s",
+                         request_id, output.reply_text,
+                         json.dumps(output.commands, ensure_ascii=False))
             return TaskResult(status="success", output={
                 "reply_text": output.reply_text,
                 "commands": output.commands,
             })
 
+        logger.error("req=%s | skill_failed | skill=%s | reason=%s",
+                     request_id, task.skill,
+                     f"max_retries({self._max_retries}) exceeded")
         return TaskResult(status="failed", reason=f"Max retries ({self._max_retries}) exceeded")
 
     def _run_pre_hooks(self, skill, task: Task) -> HookResult:
