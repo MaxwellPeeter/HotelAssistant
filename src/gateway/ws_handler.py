@@ -168,11 +168,13 @@ async def _send_trace(websocket, msg_id: str, tracer: Tracer):
     """发送最近完成的 trace 给客户端"""
     traces = tracer.get_completed_traces(limit=1)
     if traces:
-        logger.debug("req=%s | trace_sent | trace_id=%s", msg_id, traces[-1].get("trace_id", ""))
+        trace = traces[-1]
+        trace_body = json.dumps(trace, ensure_ascii=False, default=str)
+        logger.debug("req=%s | trace_sent | %s", msg_id, trace_body)
         await websocket.send(json.dumps({
             "type": "trace",
             "id": msg_id,
-            "trace": traces[-1],
+            "trace": trace,
         }, ensure_ascii=False, default=str))
 
 
