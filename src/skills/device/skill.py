@@ -47,11 +47,12 @@ class DeviceSkill(Skill):
 ## Rules
 1. No location = whole room | 没说位置=全屋
 2. No param = default | 没说参数=默认值
-3. "too hot/太热"→cool; "too cold/太冷"→warm
+3. "too hot/太热"→cool down to 24°C directly; "too cold/太冷"→warm up to 26°C directly
 4. "too bright/太亮"→dim; "too dark/太暗"→brighten
 5. "too loud/太吵"→vol down; "can't hear/听不清"→vol up
 6. "AC noisy/空调好吵"→REPAIR, not device control
 7. Reply in SAME LANGUAGE as guest
+8. NEVER call get_device_state. Just set the device directly. You do not need to query current state.
 
 ## Command Format
 You MUST call the set_device_state tool for each device operation.
