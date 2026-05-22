@@ -41,6 +41,9 @@ class Span:
     def add_event(self, name: str, **attrs):
         self.events.append({"name": name, "timestamp": time.time(), "attributes": attrs})
 
+    def set_attribute(self, key: str, value):
+        self.attributes[key] = value
+
     def add_child(self, child: "Span"):
         child.parent_id = self.span_id
         self.children.append(child)

@@ -9,6 +9,7 @@ from src.orchestrator.dispatch import Dispatcher
 from src.orchestrator.verifier import Verifier
 from src.telemetry.tracer import Tracer
 from src.telemetry.collector import TelemetryCollector
+from src.telemetry.span import SpanKind, SpanStatus
 
 
 def create_session_from_connect(room_id: str) -> Session:
@@ -53,28 +54,75 @@ async def handle_connection(
             continue
 
         t0 = time.time()
+        root = tracer.start_trace(room_id, session.lang)
         telemetry = TelemetryCollector(tracer)
-        tracer.start_trace(room_id, session.lang)
 
-        plan = await coordinator.plan(user_text, session.to_dict())
+        # ---- Phase 1: Plan ----
+        plan_start = time.time()
+        with tracer.span("phase:plan", SpanKind.AGENT) as plan_span:
+            plan_span.set_attribute("user_text", user_text)
+            plan_span.add_event("normalize", text=coordinator._normalize(user_text))
+
+            plan = await coordinator.plan(user_text, session.to_dict())
+
+            plan_span.set_attribute("lang", plan.get("lang", ""))
+            plan_span.set_attribute("task_count", len(plan.get("tasks", [])))
+        plan_span.set_attribute("latency_ms", int((time.time() - plan_start) * 1000))
+
         if plan.get("error"):
             await websocket.send(json.dumps({
                 "type": "error", "id": msg_id, "reply": plan["error"],
                 "reason": "plan_error", "commands": [],
             }, ensure_ascii=False))
             tracer.finish_trace()
+            await _send_trace(websocket, msg_id, tracer)
             continue
 
         session.add_history("user", user_text)
 
+        # ---- Phase 2: Execute ----
+        exec_start = time.time()
         from src.skills.base import Task
         tasks = [Task(**t) for t in plan.get("tasks", [])]
-        task_results = await dispatcher.dispatch(tasks, session.to_dict())
 
-        verdict = verifier.verify(plan, task_results)
+        task_results = []
+        with tracer.span("phase:execute", SpanKind.AGENT) as exec_span:
+            exec_span.set_attribute("task_count", len(tasks))
+            for i, task in enumerate(tasks):
+                with tracer.span(f"task:{task.skill}", SpanKind.AGENT) as task_span:
+                    task_span.set_attribute("intent", task.intent)
+                    task_span.set_attribute("target", task.target)
+
+                    # Pre-hook (Guardrail)
+                    with tracer.span("gate:pre", SpanKind.GUARDRAIL) as pre_span:
+                        skill = dispatcher._registry.get(task.skill)
+                        if skill:
+                            pre_result = dispatcher._run_pre_hooks(skill, task)
+                            pre_span.set_attribute("exit_code", pre_result.exit_code)
+                            if pre_result.exit_code != 0:
+                                pre_span.set_attribute("message", pre_result.message)
+                            telemetry.record_hook_result("pre", pre_result.exit_code)
+
+            task_results = await dispatcher.dispatch(tasks, session.to_dict())
+
+            for i, tr in enumerate(task_results):
+                with tracer.span(f"task:{tasks[i].skill}", SpanKind.EVALUATOR) as eval_span:
+                    eval_span.set_attribute("status", tr.status)
+                    if tr.output:
+                        eval_span.set_attribute("command_count", len(tr.output.get("commands", [])))
+        exec_span.set_attribute("latency_ms", int((time.time() - exec_start) * 1000))
+
+        # ---- Phase 3: Verify ----
+        verify_start = time.time()
+        with tracer.span("phase:verify", SpanKind.AGENT) as verify_span:
+            verdict = verifier.verify(plan, task_results)
+            verify_span.set_attribute("verdict", verdict["verdict"])
+            verify_span.set_attribute("issue_count", len(verdict.get("issues", [])))
+        verify_span.set_attribute("latency_ms", int((time.time() - verify_start) * 1000))
 
         elapsed_ms = int((time.time() - t0) * 1000)
         telemetry.record_final(verdict["verdict"], elapsed_ms)
+        root.set_attribute("total_latency_ms", elapsed_ms)
         tracer.finish_trace()
 
         if verdict["verdict"] == "pass":
@@ -99,6 +147,20 @@ async def handle_connection(
                 "reason": "verification_failed",
                 "commands": [],
             }, ensure_ascii=False))
+
+        # 发送轨迹数据
+        await _send_trace(websocket, msg_id, tracer)
+
+
+async def _send_trace(websocket, msg_id: str, tracer: Tracer):
+    """发送最近完成的 trace 给客户端"""
+    traces = tracer.get_completed_traces(limit=1)
+    if traces:
+        await websocket.send(json.dumps({
+            "type": "trace",
+            "id": msg_id,
+            "trace": traces[-1],
+        }, ensure_ascii=False, default=str))
 
 
 async def start_server(
