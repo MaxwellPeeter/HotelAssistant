@@ -17,9 +17,14 @@ from src.safety.validator import SafetyValidator
 from src.safety.rules import SAFETY_DENY_LIST, DEVICE_PARAM_BOUNDS
 from src.session.store import SessionStore
 from src.gateway.ws_handler import start_server
+from src.logging_setup import setup_logging
 
 
 async def main():
+    logger = setup_logging()
+    logger.info("log_level=%s | host=%s | port=%s | provider=%s | model=%s",
+                "INFO", settings.ws_host, settings.ws_port,
+                settings.llm_provider, settings.llm_model)
     adapter = DeepSeekAdapter(
         model=settings.llm_model,
         api_key=settings.llm_api_key,
@@ -31,8 +36,10 @@ async def main():
     # 启动前检查 Redis 连通性
     try:
         await redis_client.ping()
+        logger.info("redis_connected | url=%s", settings.redis_url)
         print(f"Redis connected: {settings.redis_url}")
     except Exception as e:
+        logger.error("redis_unavailable | url=%s | error=%s", settings.redis_url, e)
         print(f"FATAL: Redis unavailable at {settings.redis_url}")
         print(f"  Error: {e}")
         print(f"  Start Redis first, e.g.: redis-server --daemonize yes")
@@ -45,12 +52,14 @@ async def main():
     registry.register(InfoSkill(llm_client=llm_client))
     registry.register(ChitchatSkill(llm_client=llm_client))
     registry.register(OrderingSkill(llm_client=llm_client))
+    logger.info("skills_registered | count=%d | skills=%s", len(registry.list_all()), registry.list_all())
 
     safety = SafetyValidator(SAFETY_DENY_LIST, DEVICE_PARAM_BOUNDS)
     coordinator = Coordinator(llm_client=llm_client, skill_registry=registry)
     dispatcher = Dispatcher(skill_registry=registry, safety_validator=safety, max_retries=settings.max_retries_per_task)
     verifier = Verifier(safety_validator=safety)
 
+    logger.info("server_ready | ws=ws://%s:%s", settings.ws_host, settings.ws_port)
     print(f"Starting Hotel Assistant on {settings.ws_host}:{settings.ws_port}")
     await start_server(
         host=settings.ws_host, port=settings.ws_port,

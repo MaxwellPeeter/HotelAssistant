@@ -10,6 +10,8 @@ from src.orchestrator.verifier import Verifier
 from src.telemetry.tracer import Tracer
 from src.telemetry.collector import TelemetryCollector
 from src.telemetry.span import SpanKind, SpanStatus
+import logging
+logger = logging.getLogger("hotel.ws_handler")
 
 
 def create_session_from_connect(room_id: str) -> Session:
@@ -31,6 +33,7 @@ async def handle_connection(
         try:
             msg = json.loads(raw_message)
         except json.JSONDecodeError:
+            logger.error("req=%s | bad_json | raw=%s", "?", raw_message[:200])
             await websocket.send(json.dumps({
                 "type": "error", "id": "", "reply": "消息格式错误",
                 "reason": "bad_json", "commands": [],
@@ -46,7 +49,10 @@ async def handle_connection(
             if session is None:
                 session = create_session_from_connect(room_id)
 
+        logger.info("req=%s | room=%s | received text=%s", msg_id, room_id, user_text)
+
         if not user_text.strip():
+            logger.warning("req=%s | empty_input", msg_id)
             await websocket.send(json.dumps({
                 "type": "error", "id": msg_id, "reply": "我没听清，您想做什么？",
                 "reason": "empty_input", "commands": [],
@@ -70,6 +76,7 @@ async def handle_connection(
         plan_span.set_attribute("latency_ms", int((time.time() - plan_start) * 1000))
 
         if plan.get("error"):
+            logger.warning("req=%s | plan_error | reason=%s", msg_id, plan["error"])
             await websocket.send(json.dumps({
                 "type": "error", "id": msg_id, "reply": plan["error"],
                 "reason": "plan_error", "commands": [],
@@ -127,6 +134,10 @@ async def handle_connection(
 
         if verdict["verdict"] == "pass":
             response = verdict["final_response"]
+            logger.info("req=%s | reply=%s | commands=%s | verdict=pass | total_ms=%d",
+                        msg_id, response["reply"],
+                        json.dumps(response["commands"], ensure_ascii=False),
+                        elapsed_ms)
             session.add_history("assistant", response["reply"])
             if tasks:
                 session.last_skill = tasks[0].skill
@@ -141,6 +152,7 @@ async def handle_connection(
                 "elapsed_ms": elapsed_ms,
             }, ensure_ascii=False))
         else:
+            logger.error("req=%s | verification_failed | total_ms=%d", msg_id, elapsed_ms)
             await websocket.send(json.dumps({
                 "type": "error", "id": msg_id,
                 "reply": "抱歉，无法处理该请求",
