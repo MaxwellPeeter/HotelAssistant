@@ -1,0 +1,45 @@
+import asyncio
+import redis.asyncio as aioredis
+
+from src.config import settings
+from src.llm.client import LLMClient
+from src.llm.adapters.anthropic import AnthropicAdapter
+from src.skills.registry import SkillRegistry
+from src.skills.device.skill import DeviceSkill
+from src.orchestrator.coordinator import Coordinator
+from src.orchestrator.dispatch import Dispatcher
+from src.orchestrator.verifier import Verifier
+from src.safety.validator import SafetyValidator
+from src.safety.rules import SAFETY_DENY_LIST, DEVICE_PARAM_BOUNDS
+from src.session.store import SessionStore
+from src.gateway.ws_handler import start_server
+
+
+async def main():
+    adapter = AnthropicAdapter(
+        model=settings.llm_model,
+        api_key=settings.llm_api_key,
+        base_url=settings.llm_base_url,
+    )
+    llm_client = LLMClient(adapter=adapter)
+    redis_client = aioredis.from_url(settings.redis_url)
+    session_store = SessionStore(redis_client, ttl_seconds=settings.session_ttl_seconds)
+
+    registry = SkillRegistry()
+    registry.register(DeviceSkill(llm_client=llm_client))
+
+    safety = SafetyValidator(SAFETY_DENY_LIST, DEVICE_PARAM_BOUNDS)
+    coordinator = Coordinator(llm_client=llm_client, skill_registry=registry)
+    dispatcher = Dispatcher(skill_registry=registry, safety_validator=safety, max_retries=settings.max_retries_per_task)
+    verifier = Verifier(safety_validator=safety)
+
+    print(f"Starting Hotel Assistant on {settings.ws_host}:{settings.ws_port}")
+    await start_server(
+        host=settings.ws_host, port=settings.ws_port,
+        coordinator=coordinator, dispatcher=dispatcher,
+        verifier=verifier, session_store=session_store,
+    )
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
