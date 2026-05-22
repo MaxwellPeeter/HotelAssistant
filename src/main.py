@@ -27,6 +27,16 @@ async def main():
     )
     llm_client = LLMClient(adapter=adapter)
     redis_client = aioredis.from_url(settings.redis_url)
+
+    # 启动前检查 Redis 连通性
+    try:
+        await redis_client.ping()
+        print(f"Redis connected: {settings.redis_url}")
+    except Exception as e:
+        print(f"FATAL: Redis unavailable at {settings.redis_url}")
+        print(f"  Error: {e}")
+        print(f"  Start Redis first, e.g.: redis-server --daemonize yes")
+        raise SystemExit(1)
     session_store = SessionStore(redis_client, ttl_seconds=settings.session_ttl_seconds)
 
     registry = SkillRegistry()
