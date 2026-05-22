@@ -83,8 +83,23 @@ class Coordinator:
     def _safety_precheck(self, text: str) -> HookResult:
         return self._get_safety().validate_safety("user_input", {"text": text})
 
+    @staticmethod
+    def _detect_lang(text: str) -> str | None:
+        """Detect language from text characters. Returns None if uncertain."""
+        has_cjk = any('一' <= c <= '鿿' or '㐀' <= c <= '䶿' for c in text)
+        has_ascii = any(c.isascii() and c.isalpha() for c in text)
+        if has_cjk:
+            return "zh"
+        if has_ascii and not has_cjk:
+            return "en"
+        return None
+
     async def _generate_plan(self, segments: list[str], session: dict, request_id: str = "", tracer=None) -> dict:
         lang = session.get("lang", "zh")
+        # Auto-detect: override session lang if input text doesn't match
+        detected = self._detect_lang(" ".join(segments))
+        if detected and detected != lang:
+            lang = detected
         skill_descriptions = self._registry.descriptions_for_prompt()
 
         prompts = {

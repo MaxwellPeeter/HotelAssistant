@@ -86,6 +86,8 @@ body{font-family:'SF Mono','Menlo',monospace;background:#0d1117;color:#c9d1d9;he
   <label>Room:</label><input id="room" value="1206" size="5">
   <label>WS:</label><input id="wsUrl" value="ws://localhost:8765" size="20">
   <button onclick="connect()" style="font:inherit;font-size:10px;padding:3px 8px;background:#21262d;border:1px solid #30363d;color:#c9d1d9;border-radius:4px;cursor:pointer">Connect</button>
+  <label>Lang:</label>
+  <select id="lang" style="font:inherit;font-size:10px"><option value="zh">中文</option><option value="en">EN</option><option value="yue">粤语</option></select>
   <label style="margin-left:8px">Theme:</label>
   <select id="theme" onchange="switchTheme()" style="font:inherit;font-size:10px"><option value="dark">Dark</option><option value="light">Light</option></select>
 </div>
@@ -145,7 +147,7 @@ function connect(){
 }
 function setStatus(s){const el=document.getElementById('status');el.textContent=s;el.className='status '+(s==='connected'?'connected':'disconnected')}
 function send(){const t=document.getElementById('textInput').value.trim();if(!t||!ws||ws.readyState!==WebSocket.OPEN)return;sendText(t)}
-function sendText(text){msgId++;document.getElementById('textInput').value='';appendChat('user',text);ws.send(JSON.stringify({type:'message',id:String(msgId),text,room_id:document.getElementById('room').value}))}
+function sendText(text){msgId++;document.getElementById('textInput').value='';appendChat('user',text);ws.send(JSON.stringify({type:'message',id:String(msgId),text,room_id:document.getElementById('room').value,lang:document.getElementById('lang').value}))}
 function appendChat(role,text,commands,elapsed){
   const d=document.createElement('div');d.className='chat-msg '+role;
   const labels={user:'Guest',assistant:'Assistant',error:'Error',system:'System'};
