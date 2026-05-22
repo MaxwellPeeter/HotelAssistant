@@ -1,0 +1,106 @@
+import json
+import re
+import uuid
+
+from src.llm.client import LLMClient
+from src.llm.types import LLMMessage
+from src.safety.rules import SAFETY_DENY_LIST
+from src.safety.validator import SafetyValidator, HookResult
+
+FILLER_WORDS = {
+    "zh": ["嗯", "呃", "啊", "哦", "唔", "那个", "这个", "就是", "反正", "怎么说呢", "然后呢"],
+    "yue": ["嗯", "呃", "呀", "啦", "咯", "啫", "㗎", "咋", "喎", "囉", "嘛", "呢", "咩"],
+    "en": ["um", "uh", "well", "like", "you know", "i mean"],
+}
+
+SPLIT_PATTERNS = [
+    re.compile(r"然后|顺便|还有|接着|再|加上"),
+    re.compile(r"and then|also|\band\b", re.IGNORECASE),
+    re.compile(r"同时|一起"),
+]
+
+STUTTER_PATTERN = re.compile(r"(\S)\1+")
+
+SELF_CORRECT_PATTERN = re.compile(r"不对|不是|算了|no,?|wait,?|actually", re.IGNORECASE)
+
+
+class Coordinator:
+    def __init__(self, llm_client: LLMClient, skill_registry):
+        self._llm = llm_client
+        self._registry = skill_registry
+        self._safety = SafetyValidator(SAFETY_DENY_LIST)
+
+    def _get_safety(self) -> SafetyValidator:
+        if not hasattr(self, "_safety"):
+            self._safety = SafetyValidator(SAFETY_DENY_LIST)
+        return self._safety
+
+    async def plan(self, user_text: str, session: dict) -> dict:
+        normalized = self._normalize(user_text)
+        if not normalized.strip():
+            return self._reject_plan("empty_input")
+
+        safety = self._safety_precheck(normalized)
+        if safety.exit_code == 2:
+            return self._reject_plan(safety.message)
+
+        segments = self._split_compound(normalized)
+        plan = await self._generate_plan(segments, session)
+        if "plan_id" not in plan or not plan["plan_id"]:
+            plan["plan_id"] = f"p-{uuid.uuid4().hex[:12]}"
+
+        return plan
+
+    def _normalize(self, text: str) -> str:
+        text = STUTTER_PATTERN.sub(r"\1", text)
+        for word in FILLER_WORDS["zh"] + FILLER_WORDS["yue"] + FILLER_WORDS["en"]:
+            text = text.replace(word, "")
+        match = SELF_CORRECT_PATTERN.search(text)
+        if match:
+            text = text[match.end():].strip(",， ")
+        # Strip leftover punctuation/dots left behind after filler removal
+        text = re.sub(r"[.…。，,、]+", "", text)
+        text = re.sub(r"\s+", " ", text).strip()
+        return text if text else ""
+
+    def _split_compound(self, text: str) -> list[str]:
+        for pattern in SPLIT_PATTERNS:
+            parts = pattern.split(text)
+            if len(parts) > 1:
+                return [p.strip() for p in parts if p.strip()]
+        return [text.strip()] if text.strip() else []
+
+    def _safety_precheck(self, text: str) -> HookResult:
+        return self._get_safety().validate_safety("user_input", {"text": text})
+
+    async def _generate_plan(self, segments: list[str], session: dict) -> dict:
+        skill_descriptions = self._registry.descriptions_for_prompt()
+
+        system_prompt = f"""你是酒店语音助手的前置理解模块。解析住客的语音转写文本，生成结构化执行计划。
+
+# 可用 Skill
+{skill_descriptions}
+
+# 输出格式
+返回 JSON: {{"lang": "zh"|"yue"|"en", "tasks": [{{"skill": "skill_name", "intent": "action", "target": "device_or_service", "params": {{}}}}], "context_refs": {{"room_scope": "current_room"}}}}
+
+# 核心规则
+1. 没说位置=当前房间，没说数量=1
+2. "太热/太冷"=感受即指令，自动判断调节方向
+3. 设备故障("空调好吵/漏水/坏了")→报修而非调节
+4. 复合指令每个动作一个 task
+5. 闲聊→标记为 chitchat skill"""
+
+        messages = [
+            LLMMessage(role="system", content=system_prompt),
+            LLMMessage(role="user", content=f"会话: {json.dumps(session, ensure_ascii=False)}\n\n住客说: {'; '.join(segments)}"),
+        ]
+
+        response = await self._llm.complete(messages)
+        try:
+            return json.loads(response.content)
+        except json.JSONDecodeError:
+            return self._reject_plan("无法解析意图")
+
+    def _reject_plan(self, reason: str) -> dict:
+        return {"plan_id": "", "lang": "zh", "tasks": [], "error": reason}
