@@ -1,7 +1,7 @@
 import json
 from src.skills.base import Skill, Task, SkillResult
 from src.skills.device.tools import (
-    SetDeviceStateTool, GetDeviceStateTool, ActivateSceneTool, SetRoomModeTool
+    SetDeviceStateTool, GetDeviceStateTool, ActivateSceneTool, SetRoomModeTool,
 )
 from src.skills.device.hooks_pre import validate_device_params, check_safety_bounds
 from src.skills.device.hooks_post import validate_output_schema
@@ -29,6 +29,14 @@ class DeviceSkill(Skill):
         self.prompt = self._build_prompt()
 
     def _build_prompt(self):
+        device_names = list(DEVICE_CAPABILITIES.keys())
+        action_names = [f"set_{d}" for d in device_names]
+        action_list = ", ".join(action_names)
+
+        examples = []
+        for d in device_names[:4]:
+            examples.append(f"- Operate {d} -> {{\"action\": \"set_{d}\", \"params\": {{...}}}}")
+
         return f"""你是酒店客房设备控制专家。Understand guest's natural language device commands.
 
 ## Devices / 设备
@@ -53,23 +61,13 @@ class DeviceSkill(Skill):
 You MUST call the set_device_state tool for each device operation.
 After the tool returns success, produce the final JSON output.
 
-Action names: set_light, set_ac, set_curtain, set_tv, set_fan, set_speaker, set_fan_light, set_projector
+Available action names (derived from device list above): {action_list}
 
-Examples:
-- Turn on light -> {{"action": "set_light", "params": {{"on": true}}}}
-- Dim light -> {{"action": "set_light", "params": {{"brightness": 40}}}}
-- Turn off AC -> {{"action": "set_ac", "params": {{"on": false}}}}
-- Set AC to 24C -> {{"action": "set_ac", "params": {{"temperature": 24}}}}
-- Open curtain -> {{"action": "set_curtain", "params": {{"open": 100}}}}
-- Close curtain -> {{"action": "set_curtain", "params": {{"open": 0}}}}
-- Volume 50 -> {{"action": "set_tv", "params": {{"volume": 50}}}}
+The action parameter of set_device_state MUST be one of these exact names.
+Do NOT use generic names like "set_position", "off", "on", or "adjust".
+Each device's action is "set_{{device}}".
 
-Each command MUST have:
-- "action": one of the names listed above
-
-When calling set_device_state tool, the action parameter MUST be one of exactly:
-set_light, set_ac, set_curtain, set_tv, set_fan, set_speaker, set_fan_light, set_projector
-Do NOT use generic names like "set_position", "off", "on", or "adjust" as the action parameter.
+{chr(10).join(examples)}
 
 ## Output
 You MUST first call tools, then output final JSON:
@@ -89,7 +87,6 @@ IMPORTANT: Only respond about YOUR assigned task. Do not reference other devices
             }, ensure_ascii=False)),
         ]
 
-        # Build tool handlers from skill tools
         handlers = {t.name: t.execute for t in self.tools}
 
         llm_tools = self.get_tools_for_llm()
@@ -100,7 +97,6 @@ IMPORTANT: Only respond about YOUR assigned task. Do not reference other devices
             tool_handlers=handlers,
             request_id=request_id,
             tracer=tracer,
-            # max_iterations defaults from settings.tool_loop_max_iterations
         )
 
         try:
