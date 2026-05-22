@@ -15,7 +15,7 @@ def _build_params_description():
                     + (f"({', '.join(v['enum'])})" if 'enum' in v else '')
                     for k, v in props.items()
                 )
-                lines.append(f"  {device}.{action}: {{{pdesc}}}")
+                lines.append(f"  set_{device} action=\"{action}\" -> {{{pdesc}}}")
     if not lines:
         return ""
     return "Device-specific params:\n" + "\n".join(lines)
