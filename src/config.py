@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     llm_base_url: str = ""
     llm_max_tokens: int = 4096
     llm_http_timeout: int = 120
+    llm_reasoning: bool = False
 
     # --- Redis ---
     redis_url: str = "redis://localhost:6379/0"
