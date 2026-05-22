@@ -1,7 +1,10 @@
 import json
+import logging
 
 from src.llm.client import LLMClient
 from src.llm.types import LLMMessage, LLMTool, LLMResponse
+
+logger = logging.getLogger("hotel.tool_loop")
 
 
 async def run_tool_loop(
@@ -10,6 +13,7 @@ async def run_tool_loop(
     tools: list[LLMTool],
     tool_handlers: dict,
     max_iterations: int = 5,
+    request_id: str = "",
 ) -> str:
     """
     ReAct-style tool-use loop.
@@ -25,12 +29,14 @@ async def run_tool_loop(
 
     while iteration < max_iterations:
         iteration += 1
-        response = await llm_client.complete(working_messages, tools=tools)
+        response = await llm_client.complete(working_messages, tools=tools, request_id=request_id)
 
         # Parse response for tool calls
         tool_calls = _extract_tool_calls(response)
+        logger.debug("req=%s | iteration=%d | tool_calls_detected=%d", request_id, iteration, len(tool_calls))
 
         if not tool_calls:
+            logger.info("req=%s | iteration=%d | tool_calls_detected=0 | final_response=true", request_id, iteration)
             # No tool calls -- this is the final text response
             return response.content
 
@@ -51,8 +57,12 @@ async def run_tool_loop(
         tool_results = []
         for tc in tool_calls:
             handler = tool_handlers.get(tc["name"])
+            logger.debug("req=%s | executing_tool | name=%s | args=%s",
+                        request_id, tc["name"], json.dumps(tc["input"], ensure_ascii=False)[:500])
             if handler:
                 result = await handler(tc["input"])
+                logger.debug("req=%s | tool_result | name=%s | result=%s",
+                            request_id, tc["name"], json.dumps(result, ensure_ascii=False)[:500])
                 tool_results.append({
                     "type": "tool_result",
                     "tool_use_id": tc["id"],
@@ -69,6 +79,8 @@ async def run_tool_loop(
         )
 
     # Max iterations reached -- return last text if any
+    logger.warning("req=%s | max_iterations=%d | exceeded=true | last_content=%s",
+                   request_id, max_iterations, response.content[:500] if response else "")
     return response.content if response else ""
 
 

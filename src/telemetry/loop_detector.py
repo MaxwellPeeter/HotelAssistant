@@ -1,4 +1,7 @@
 import collections
+import logging
+
+logger = logging.getLogger("hotel.loop_detector")
 
 
 class LoopDetector:
@@ -10,6 +13,8 @@ class LoopDetector:
         recent = list(self._window)
         for sig in set(recent):
             if recent.count(sig) >= 3:
+                logger.warning("loop_detected | signature=%s | count=%d | window_size=%d",
+                              sig, recent.count(sig), len(self._window))
                 return True
         return False
 

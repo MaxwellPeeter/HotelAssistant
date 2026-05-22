@@ -1,6 +1,9 @@
+import logging
 from typing import Protocol
 
 from src.llm.types import LLMMessage, LLMResponse, LLMTool
+
+logger = logging.getLogger("hotel.llm")
 
 
 class LLMAdapter(Protocol):
@@ -25,9 +28,15 @@ class LLMClient:
         self,
         messages: list[LLMMessage],
         tools: list[LLMTool] | None = None,
+        request_id: str = "",
         **kwargs,
     ) -> LLMResponse:
-        return await self._adapter.complete(messages, tools=tools, **kwargs)
+        logger.info("req=%s | calling | model=%s | messages=%d | tools=%d",
+                    request_id, getattr(self._adapter, 'model', '?'), len(messages), len(tools or []))
+        response = await self._adapter.complete(messages, tools=tools, **kwargs)
+        logger.info("req=%s | response | model=%s | prompt_tokens=%d completion_tokens=%d",
+                    request_id, response.model, response.usage.prompt_tokens, response.usage.completion_tokens)
+        return response
 
     async def complete_sync(
         self,

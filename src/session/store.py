@@ -1,6 +1,9 @@
 import json
+import logging
 from dataclasses import dataclass, field
 from typing import Optional
+
+logger = logging.getLogger("hotel.session")
 
 
 @dataclass
@@ -94,14 +97,32 @@ class SessionStore:
         return f"session:{room_id}"
 
     async def save(self, session: Session):
-        await self._redis.setex(
-            self._key(session.room_id),
-            self._ttl,
-            json.dumps(session.to_dict(), ensure_ascii=False),
-        )
+        try:
+            await self._redis.setex(
+                self._key(session.room_id),
+                self._ttl,
+                json.dumps(session.to_dict(), ensure_ascii=False),
+            )
+            logger.debug("save | room_id=%s | history_count=%d | ttl=%ds",
+                         session.room_id, len(session.history), self._ttl)
+        except Exception as e:
+            logger.error("operation_failed | action=save | room_id=%s | error=%s",
+                         session.room_id, e)
+            raise
 
     async def load(self, room_id: str) -> Session | None:
-        data = await self._redis.get(self._key(room_id))
+        try:
+            data = await self._redis.get(self._key(room_id))
+        except Exception as e:
+            logger.error("operation_failed | action=load | room_id=%s | error=%s", room_id, e)
+            raise
+        found = data is not None
+        if data:
+            session_data = json.loads(data)
+            logger.debug("load | room_id=%s | found=true | history_count=%d",
+                         room_id, len(session_data.get("history", [])))
+        else:
+            logger.debug("load | room_id=%s | found=false", room_id)
         if data is None:
             return None
         return Session.from_dict(json.loads(data))
