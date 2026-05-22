@@ -93,27 +93,27 @@ class SessionStore:
     def _key(self, room_id: str) -> str:
         return f"session:{room_id}"
 
-    def save(self, session: Session):
-        self._redis.setex(
+    async def save(self, session: Session):
+        await self._redis.setex(
             self._key(session.room_id),
             self._ttl,
             json.dumps(session.to_dict(), ensure_ascii=False),
         )
 
-    def load(self, room_id: str) -> Session | None:
-        data = self._redis.get(self._key(room_id))
+    async def load(self, room_id: str) -> Session | None:
+        data = await self._redis.get(self._key(room_id))
         if data is None:
             return None
         return Session.from_dict(json.loads(data))
 
-    def update_context(self, room_id: str, **kwargs):
-        session = self.load(room_id)
+    async def update_context(self, room_id: str, **kwargs):
+        session = await self.load(room_id)
         if session is None:
             return
         for key, value in kwargs.items():
             if hasattr(session, key):
                 setattr(session, key, value)
-        self.save(session)
+        await self.save(session)
 
-    def delete(self, room_id: str):
-        self._redis.delete(self._key(room_id))
+    async def delete(self, room_id: str):
+        await self._redis.delete(self._key(room_id))

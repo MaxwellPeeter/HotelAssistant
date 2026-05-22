@@ -38,17 +38,17 @@ def test_response_message_structure():
     assert "plan_id" in response
 
 
-def test_session_persistence_roundtrip(fake_redis):
+async def test_session_persistence_roundtrip(fake_redis):
     from src.session.store import SessionStore
     store = SessionStore(redis_client=fake_redis)
     session = Session(room_id="1206", lang="zh")
-    store.save(session)
+    await store.save(session)
     session.add_history("user", "开灯")
     session.add_history("assistant", "已关灯")
     session.last_skill = "device"
     session.last_target = "light"
-    store.save(session)
-    loaded = store.load("1206")
+    await store.save(session)
+    loaded = await store.load("1206")
     assert loaded.last_skill == "device"
     assert loaded.last_target == "light"
     assert len(loaded.history) == 2

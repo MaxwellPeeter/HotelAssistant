@@ -62,7 +62,7 @@ def test_full_pipeline_turn_off_light(pipeline):
 
     async def run():
         session = Session(room_id="1206", lang="zh")
-        pipeline["session_store"].save(session)
+        await pipeline["session_store"].save(session)
 
         plan = await pipeline["coordinator"].plan("关灯", session.to_dict())
         assert plan["plan_id"] != ""
@@ -82,8 +82,8 @@ def test_full_pipeline_turn_off_light(pipeline):
         session.add_history("assistant", verdict["final_response"]["reply"])
         session.last_skill = "device-control"
         session.last_target = "light"
-        pipeline["session_store"].save(session)
-        loaded = pipeline["session_store"].load("1206")
+        await pipeline["session_store"].save(session)
+        loaded = await pipeline["session_store"].load("1206")
         assert loaded.last_skill == "device-control"
 
     asyncio.run(run())

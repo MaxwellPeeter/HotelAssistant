@@ -98,9 +98,24 @@ class Coordinator:
 
         response = await self._llm.complete(messages)
         try:
-            return json.loads(response.content)
+            plan = json.loads(response.content)
+            if not self._validate_plan_schema(plan):
+                return self._reject_plan("Plan schema validation failed")
+            return plan
         except json.JSONDecodeError:
             return self._reject_plan("无法解析意图")
+
+    def _validate_plan_schema(self, plan: dict) -> bool:
+        if "tasks" not in plan or not isinstance(plan["tasks"], list):
+            return False
+        for task in plan["tasks"]:
+            if not isinstance(task, dict):
+                return False
+            if "skill" not in task or "intent" not in task:
+                return False
+        if "lang" in plan and plan["lang"] not in ("zh", "yue", "en"):
+            return False
+        return True
 
     def _reject_plan(self, reason: str) -> dict:
         return {"plan_id": "", "lang": "zh", "tasks": [], "error": reason}

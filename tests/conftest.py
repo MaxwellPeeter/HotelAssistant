@@ -1,5 +1,5 @@
 import pytest
-from fakeredis import FakeRedis
+from fakeredis.aioredis import FakeRedis
 
 from src.config import Settings
 

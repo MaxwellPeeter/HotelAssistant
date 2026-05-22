@@ -41,7 +41,9 @@ async def handle_connection(
 
         if room_id is None:
             room_id = msg.get("room_id", "unknown")
-            session = session_store.load(room_id) or create_session_from_connect(room_id)
+            session = await session_store.load(room_id)
+            if session is None:
+                session = create_session_from_connect(room_id)
 
         if not user_text.strip():
             await websocket.send(json.dumps({
@@ -81,7 +83,7 @@ async def handle_connection(
             if tasks:
                 session.last_skill = tasks[0].skill
                 session.last_target = tasks[0].target
-            session_store.save(session)
+            await session_store.save(session)
 
             await websocket.send(json.dumps({
                 "type": "response", "id": msg_id,
