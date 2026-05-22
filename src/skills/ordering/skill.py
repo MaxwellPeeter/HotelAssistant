@@ -43,6 +43,16 @@ class OrderingSkill(Skill):
 ## Breakfast Sets / 早餐套餐
 {json.dumps(BREAKFAST_SETS, ensure_ascii=False, indent=2)}
 
+## Multi-Step Ordering State
+If session_context contains "ordering_state" with active=true:
+- current_step: current configuration step index (0-based)
+- set_type: which breakfast set
+- choices_made: choices so far
+- Read the guest's message as the answer to the CURRENT step's question
+- Advance to next step
+- If all steps done, confirm order
+- set_index/total_sets for multi-set ordering
+
 ## Rules
 1. Reply in SAME LANGUAGE as guest
 2. Fast order: "海南鸡饭" → add directly, ask "确认下单吗？"
@@ -53,19 +63,25 @@ class OrderingSkill(Skill):
 7. Notes: "少盐/加冰/去冰" → add note before confirming
 8. Ambiguity: if name matches multiple items, ask which one
 9. Confirm before placing order
+10. Multi-step: when ordering_state is active, ONLY process the current step.
+    Reply with the NEXT question until all steps complete.
+    Guest replies like "一样"/"same" → copy previous set config.
+    Guest replies like "算了"/"cancel" → clear ordering_state.
 
 ## Output
-JSON: {{"reply_text": "...", "commands": [{{"action": "...", "params": {{...}}}}]}}"""
+JSON: {{"reply_text": "...", "commands": [{{"action": "...", "params": {{...}}}}], "ordering_state": {{...}}}}"""
 
     async def execute(self, task: Task, session_context: dict, **kwargs) -> SkillResult:
         from src.llm.types import LLMMessage
         request_id = kwargs.get("request_id", "")
         tracer = kwargs.get("tracer", None)
+        ordering_state = session_context.get("ordering_state")
         messages = [
             LLMMessage(role="system", content=self.prompt),
             LLMMessage(role="user", content=json.dumps({
                 "intent": task.intent, "target": task.target,
                 "params": task.params, "session": session_context,
+                "ordering_state": ordering_state,
             }, ensure_ascii=False)),
         ]
         if tracer:
@@ -77,6 +93,10 @@ JSON: {{"reply_text": "...", "commands": [{{"action": "...", "params": {{...}}}}
             response = await self._llm.complete(messages, tools=self.get_tools_for_llm(), request_id=request_id)
         try:
             data = json.loads(response.content)
-            return SkillResult(reply_text=data.get("reply_text", ""), commands=data.get("commands", []))
+            return SkillResult(
+                reply_text=data.get("reply_text", ""),
+                commands=data.get("commands", []),
+                ordering_state=data.get("ordering_state"),
+            )
         except json.JSONDecodeError:
             return SkillResult(reply_text="抱歉，点餐系统暂时无法处理", commands=[])

@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from dataclasses import dataclass, field
@@ -57,6 +58,7 @@ class Session:
     last_target: str = ""
     cart: Cart | None = None
     alarms: list[Alarm] = field(default_factory=list)
+    ordering_state: dict | None = None
 
     MAX_HISTORY = 20
 
@@ -74,6 +76,7 @@ class Session:
             "last_target": self.last_target,
             "cart": self.cart.to_dict() if self.cart else None,
             "alarms": [a.to_dict() for a in self.alarms],
+            "ordering_state": self.ordering_state,
         }
 
     @classmethod
@@ -87,6 +90,7 @@ class Session:
         session.history = data.get("history", [])
         session.cart = Cart.from_dict(data.get("cart"))
         session.alarms = [Alarm.from_dict(a) for a in data.get("alarms", [])]
+        session.ordering_state = data.get("ordering_state")
         return session
 
 
@@ -133,13 +137,21 @@ class SessionStore:
         return Session.from_dict(json.loads(data))
 
     async def update_context(self, room_id: str, **kwargs):
-        session = await self.load(room_id)
-        if session is None:
-            return
-        for key, value in kwargs.items():
-            if hasattr(session, key):
-                setattr(session, key, value)
-        await self.save(session)
+        """Atomically update session fields with optimistic retry."""
+        for attempt in range(5):
+            session = await self.load(room_id)
+            if session is None:
+                return
+            for key, value in kwargs.items():
+                if hasattr(session, key):
+                    setattr(session, key, value)
+            try:
+                await self.save(session)
+                return
+            except Exception:
+                if attempt == 4:
+                    raise
+                await asyncio.sleep(0.02 * (attempt + 1))
 
     async def delete(self, room_id: str):
         await self._redis.delete(self._key(room_id))

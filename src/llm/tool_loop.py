@@ -4,6 +4,7 @@ import logging
 from src.config import settings
 from src.llm.client import LLMClient
 from src.llm.types import LLMMessage, LLMTool, LLMResponse
+from src.telemetry.loop_detector import LoopDetector
 from src.telemetry.span import SpanKind
 
 logger = logging.getLogger("hotel.tool_loop")
@@ -28,6 +29,7 @@ async def run_tool_loop(
 
     Returns: final text content from LLM
     """
+    loop_detector = LoopDetector()  # per-request instance, no shared state
     iteration = 0
     working_messages = list(messages)  # copy to avoid mutating input
     response: LLMResponse | None = None
@@ -75,6 +77,14 @@ async def run_tool_loop(
             logger.info("req=%s | iteration=%d | tool_calls_detected=0 | final_response=true", request_id, iteration)
             # No tool calls -- this is the final text response
             return response.content
+
+        # Check for loops BEFORE executing tools
+        for tc in tool_calls:
+            sig = f"{tc['name']}:{hash(json.dumps(tc['input'], sort_keys=True))}"
+            if loop_detector.check(sig):
+                logger.warning("req=%s | loop_detected | signature=%s | iteration=%d",
+                               request_id, sig, iteration)
+                return response.content  # break the loop, return current content
 
         # Append assistant's tool_use message
         tool_use_content = []

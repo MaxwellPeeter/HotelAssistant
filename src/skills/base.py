@@ -30,6 +30,7 @@ class SkillResult:
     """Skill 执行后返回的完整结果"""
     reply_text: str
     commands: list[dict] = field(default_factory=list)
+    ordering_state: dict | None = None
 
 
 class Tool:

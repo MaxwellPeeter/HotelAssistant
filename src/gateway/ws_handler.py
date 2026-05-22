@@ -16,8 +16,8 @@ logger = logging.getLogger("hotel.ws_handler")
 MAX_MESSAGE_SIZE = 1024 * 1024  # 1MB
 
 
-def create_session_from_connect(room_id: str) -> Session:
-    return Session(room_id=room_id, lang="zh")
+def create_session_from_connect(room_id: str, lang: str = "zh") -> Session:
+    return Session(room_id=room_id, lang=lang)
 
 
 async def handle_connection(
@@ -50,9 +50,10 @@ async def handle_connection(
 
         if room_id is None:
             room_id = msg.get("room_id", "unknown")
+            client_lang = msg.get("lang", "zh")
             session = await session_store.load(room_id)
             if session is None:
-                session = create_session_from_connect(room_id)
+                session = create_session_from_connect(room_id, client_lang)
 
         logger.info("req=%s | room=%s | received text=%s", msg_id, room_id, user_text)
 
@@ -154,6 +155,10 @@ async def handle_connection(
                 if tasks:
                     session.last_skill = tasks[0].skill
                     session.last_target = tasks[0].target
+                # Update ordering state if skill modified it
+                for tr in task_results:
+                    if tr.output and "ordering_state" in tr.output:
+                        session.ordering_state = tr.output["ordering_state"]
                 await session_store.save(session)
 
                 await websocket.send(json.dumps({

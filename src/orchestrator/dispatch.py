@@ -144,10 +144,13 @@ class Dispatcher:
                 logger.debug("req=%s | skill_result | reply_text=%s | commands=%s",
                              request_id, output.reply_text,
                              json.dumps(output.commands, ensure_ascii=False))
-                return TaskResult(status="success", output={
+                result_output = {
                     "reply_text": output.reply_text,
                     "commands": output.commands,
-                })
+                }
+                if output.ordering_state is not None:
+                    result_output["ordering_state"] = output.ordering_state
+                return TaskResult(status="success", output=result_output)
 
         if tracer is not None and hasattr(tracer, 'accumulate_metric'):
             root = getattr(tracer, 'current_trace', None)
