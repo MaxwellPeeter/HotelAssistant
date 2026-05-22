@@ -1,4 +1,7 @@
 from src.skills.base import Tool
+from src.skills.ordering.knowledge import MENU_EXPRESS, MENU_BEVERAGE, BREAKFAST_SETS
+
+ALL_ITEMS = list(MENU_EXPRESS.keys()) + list(MENU_BEVERAGE.keys())
 
 
 class BrowseMenuTool(Tool):
@@ -13,9 +16,16 @@ class BrowseMenuTool(Tool):
 
 class AddToCartTool(Tool):
     name = "add_to_cart"
-    description = "Add item to cart: hainanese_chicken_rice, singapore_laksa, caesar_salad, cheese_burger, cappuccino, etc."
+    description = "Add item to cart: " + ", ".join(ALL_ITEMS)
     is_readonly = False
-    parameters = {"type": "object", "properties": {"item": {"type": "string"}, "quantity": {"type": "integer", "default": 1}}, "required": ["item"]}
+    parameters = {
+        "type": "object",
+        "properties": {
+            "item": {"enum": ALL_ITEMS},
+            "quantity": {"type": "integer", "default": 1},
+        },
+        "required": ["item"],
+    }
 
     async def execute(self, params):
         return {"success": True, "item": params.get("item", ""), "quantity": params.get("quantity", 1)}
@@ -83,9 +93,16 @@ class CancelOrderTool(Tool):
 
 class ConfigureMealSetTool(Tool):
     name = "configure_meal_set"
-    description = "Configure a breakfast set (continental/local/vitality) step by step"
+    description = "Configure breakfast set: " + ", ".join(BREAKFAST_SETS.keys())
     is_readonly = False
-    parameters = {"type": "object", "properties": {"set_type": {"type": "string"}, "choices": {"type": "object"}}, "required": ["set_type"]}
+    parameters = {
+        "type": "object",
+        "properties": {
+            "set_type": {"enum": list(BREAKFAST_SETS.keys())},
+            "choices": {"type": "object"},
+        },
+        "required": ["set_type"],
+    }
 
     async def execute(self, params):
         return {"success": True, "set": params.get("set_type", ""), "choices": params.get("choices", {})}

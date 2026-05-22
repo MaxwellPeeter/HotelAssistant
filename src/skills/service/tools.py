@@ -1,18 +1,16 @@
 from src.skills.base import Tool
+from src.skills.service.knowledge import SERVICE_TYPES, DELIVERY_ITEMS, REPAIR_TYPES
 
 
 class CallServiceTool(Tool):
     name = "call_service"
-    description = "Call hotel staff: front_desk, housekeeping, concierge, maintenance, manager, laundry"
+    description = "Call hotel staff: " + ", ".join(SERVICE_TYPES.keys())
     is_readonly = False
     parameters = {
         "type": "object",
         "properties": {
             "type": {
-                "enum": [
-                    "front_desk", "housekeeping", "concierge",
-                    "maintenance", "manager", "laundry",
-                ]
+                "enum": list(SERVICE_TYPES.keys())
             }
         },
         "required": ["type"],
@@ -24,12 +22,12 @@ class CallServiceTool(Tool):
 
 class AddDeliveryItemTool(Tool):
     name = "add_delivery_item"
-    description = "Add item for room delivery: water, towel, toiletries, toothbrush, toothpaste, slippers"
+    description = "Add item for room delivery: " + ", ".join(DELIVERY_ITEMS.keys())
     is_readonly = False
     parameters = {
         "type": "object",
         "properties": {
-            "item": {"type": "string"},
+            "item": {"enum": list(DELIVERY_ITEMS.keys())},
             "quantity": {"type": "integer", "default": 1},
         },
         "required": ["item"],
@@ -78,20 +76,13 @@ class CancelAlarmTool(Tool):
 
 class ReportRepairTool(Tool):
     name = "report_repair"
-    description = (
-        "Report equipment fault: network, bathroom, tv, toilet, phone, "
-        "heating_pad, faucet, desk, bathtub, ac, lighting, other"
-    )
+    description = "Report equipment fault: " + ", ".join(REPAIR_TYPES)
     is_readonly = False
     parameters = {
         "type": "object",
         "properties": {
             "type": {
-                "enum": [
-                    "network", "bathroom", "tv", "toilet", "phone",
-                    "heating_pad", "faucet", "desk", "bathtub",
-                    "ac", "lighting", "other",
-                ]
+                "enum": REPAIR_TYPES
             }
         },
         "required": ["type"],

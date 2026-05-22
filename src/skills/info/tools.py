@@ -1,11 +1,16 @@
 from src.skills.base import Tool
+from src.skills.info.knowledge import HOTEL_FACILITIES, NEARBY_PLACES
 
 
 class QueryFacilityTool(Tool):
     name = "query_facility"
-    description = "Query hotel facility: pool, gym, restaurant, bar, kids_room, meeting_room, laundry, lounge, breakfast"
+    description = "Query hotel facility: " + ", ".join(HOTEL_FACILITIES.keys())
     is_readonly = True
-    parameters = {"type": "object", "properties": {"facility": {"type": "string"}}, "required": ["facility"]}
+    parameters = {
+        "type": "object",
+        "properties": {"facility": {"enum": list(HOTEL_FACILITIES.keys())}},
+        "required": ["facility"],
+    }
 
     async def execute(self, params):
         return {"success": True, "facility": params["facility"]}
@@ -13,9 +18,13 @@ class QueryFacilityTool(Tool):
 
 class QueryNearbyTool(Tool):
     name = "query_nearby"
-    description = "Query nearby places: orchard_road, botanic_garden, marina_bay, sentosa, chinatown, clarke_quay, etc."
+    description = "Query nearby places: " + ", ".join(NEARBY_PLACES.keys())
     is_readonly = True
-    parameters = {"type": "object", "properties": {"place": {"type": "string"}}, "required": ["place"]}
+    parameters = {
+        "type": "object",
+        "properties": {"place": {"enum": list(NEARBY_PLACES.keys())}},
+        "required": ["place"],
+    }
 
     async def execute(self, params):
         return {"success": True, "place": params["place"]}
