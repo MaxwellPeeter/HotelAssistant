@@ -47,6 +47,14 @@ async def run_tool_loop(
         else:
             response = await llm_client.complete(working_messages, tools=tools, request_id=request_id)
 
+        # Accumulate metrics after LLM call
+        if tracer is not None and hasattr(tracer, 'accumulate_metric'):
+            root = getattr(tracer, 'current_trace', None)
+            if root:
+                tracer.accumulate_metric(root.trace_id, "total_llm_calls", 1)
+                tracer.accumulate_metric(root.trace_id, "total_prompt_tokens", response.usage.prompt_tokens)
+                tracer.accumulate_metric(root.trace_id, "total_completion_tokens", response.usage.completion_tokens)
+
         # Parse response for tool calls
         tool_calls = _extract_tool_calls(response)
         logger.debug("req=%s | iteration=%d | tool_calls_detected=%d", request_id, iteration, len(tool_calls))
@@ -79,12 +87,14 @@ async def run_tool_loop(
                 with tracer.span(f"tool:{tc['name']}", SpanKind.TOOL) as tool_span:
                     tool_span.set_attribute("tool_name", tc["name"])
                     tool_span.set_attribute("args", json.dumps(tc["input"], ensure_ascii=False))
+                    handler = tool_handlers.get(tc["name"])
                     if handler:
                         result = await handler(tc["input"])
                         tool_span.set_attribute("success", True)
-                        tool_span.add_event("tool_result", result=json.dumps(result, ensure_ascii=False))
+                        tool_span.add_event("tool_result", result=json.dumps(result, ensure_ascii=False)[:500])
                     else:
                         tool_span.set_attribute("success", False)
+                        tool_span.add_event("error", reason=f"Unknown tool: {tc['name']}")
             else:
                 if handler:
                     result = await handler(tc["input"])

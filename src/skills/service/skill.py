@@ -7,6 +7,7 @@ from src.skills.service.tools import (
 from src.skills.service.hooks_pre import check_service_safety
 from src.skills.service.hooks_post import validate_output_schema
 from src.skills.service.knowledge import SERVICE_TYPES, DELIVERY_ITEMS, REPAIR_TYPES
+from src.telemetry.span import SpanKind
 
 
 class ServiceSkill(Skill):
@@ -53,6 +54,8 @@ JSON: {{"reply_text": "...", "commands": [{{"action": "...", "params": {{...}}}}
 
     async def execute(self, task: Task, session_context: dict, **kwargs) -> SkillResult:
         from src.llm.types import LLMMessage
+        request_id = kwargs.get("request_id", "")
+        tracer = kwargs.get("tracer", None)
         messages = [
             LLMMessage(role="system", content=self.prompt),
             LLMMessage(role="user", content=json.dumps({
@@ -60,7 +63,13 @@ JSON: {{"reply_text": "...", "commands": [{{"action": "...", "params": {{...}}}}
                 "params": task.params, "session": session_context,
             }, ensure_ascii=False)),
         ]
-        response = await self._llm.complete(messages, tools=self.get_tools_for_llm())
+        if tracer:
+            with tracer.span(f"llm:{self.name}", SpanKind.LLM) as llm_span:
+                response = await self._llm.complete(messages, tools=self.get_tools_for_llm(), request_id=request_id)
+                llm_span.set_attribute("prompt_tokens", response.usage.prompt_tokens)
+                llm_span.set_attribute("completion_tokens", response.usage.completion_tokens)
+        else:
+            response = await self._llm.complete(messages, tools=self.get_tools_for_llm(), request_id=request_id)
         try:
             data = json.loads(response.content)
             return SkillResult(reply_text=data.get("reply_text", ""), commands=data.get("commands", []))

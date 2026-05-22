@@ -197,7 +197,7 @@ function renderTrace(trace){
   rootH.innerHTML='<span class="trace-root-id">'+(trace.trace_id||trace.span_id||'?')+'</span>';
   if(trace.attributes){
     const a=trace.attributes,parts=[];
-    if(a.verdict)parts.push('verdict='+a.verdict);if(a.llm_model)parts.push('model='+a.llm_model);
+    if(a.verdict)parts.push('verdict='+a.verdict);if(a.model)parts.push('model='+a.model);
     parts.push('llm='+(a.total_llm_calls||0),'tools='+(a.tool_calls||0)+'/'+(a.tool_errors||0)+'err','spans='+allSpans.length);
     parts.push('tokens='+(a.total_prompt_tokens||0)+'↓/'+(a.total_completion_tokens||0)+'↑');
     rootH.innerHTML+='<span class="trace-root-attr">'+parts.join(' | ')+'</span>'
@@ -226,13 +226,13 @@ function buildNode(node,depth,totalMs){
   const kind=document.createElement('span');kind.className='trace-kind kind-'+(node.kind||'agent');kind.textContent=node.kind||'?';header.appendChild(kind);
   const name=document.createElement('span');name.className='trace-name';name.textContent=node.name||'?';header.appendChild(name);
   if(node.span_id){const sid=document.createElement('span');sid.className='trace-iter';sid.style.background='#1a2a3a';sid.style.color='#8b949e';sid.textContent='id:'+(node.span_id||'').slice(0,8);sid.title='span_id='+node.span_id;header.appendChild(sid)}
-  const iterMatch=(node.name||'').match(/iteration[=:]\s*(\d+)/i);const iterFromEvents=findIter(node);
-  if(iterMatch||iterFromEvents){const iter=document.createElement('span');iter.className='trace-iter';iter.textContent='iter #'+(iterMatch?iterMatch[1]:iterFromEvents);header.appendChild(iter)}
+  const iterMatch=(node.name||'').match(/llm:iter(\d+)/i);const iterAttr=node.attributes&&node.attributes.iteration;const iterNum=iterMatch?iterMatch[1]:(iterAttr||null);
+  if(iterNum){const iter=document.createElement('span');iter.className='trace-iter';iter.textContent='iter #'+iterNum;header.appendChild(iter)}
 
   const a=node.attributes||{};
 
   // LLM: model + tokens
-  if(node.kind==='llm'){const parts=[];if(a.llm_model)parts.push('model='+a.llm_model);
+  if(node.kind==='llm'){const parts=[];if(a.model)parts.push('model='+a.model);
     const pt=a.total_prompt_tokens||a.prompt_tokens||0,ct=a.total_completion_tokens||a.completion_tokens||0;
     if(pt||ct)parts.push(pt+'↓/'+ct+'↑');if(parts.length){const s=document.createElement('span');s.className='trace-attrs';s.style.color='#d29922';s.textContent=parts.join(' ');header.appendChild(s)}}
 

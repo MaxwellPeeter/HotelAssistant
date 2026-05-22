@@ -63,7 +63,7 @@ async def handle_connection(
         root = tracer.start_trace(room_id, session.lang)
 
         # --- RETRIEVER: session load ---
-        with tracer.span("session:load", SpanKind.RETRIEVER) as sess_span:
+        with tracer.span("session:state", SpanKind.RETRIEVER) as sess_span:
             sess_span.set_attribute("room_id", room_id)
             sess_span.set_attribute("history_count", len(session.history))
 

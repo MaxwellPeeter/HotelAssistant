@@ -1,5 +1,6 @@
 import json
 from src.skills.base import Skill, Task, SkillResult
+from src.telemetry.span import SpanKind
 
 
 class ChitchatSkill(Skill):
@@ -32,13 +33,21 @@ JSON: {"reply_text": "...", "commands": []}"""
 
     async def execute(self, task: Task, session_context: dict, **kwargs) -> SkillResult:
         from src.llm.types import LLMMessage
+        request_id = kwargs.get("request_id", "")
+        tracer = kwargs.get("tracer", None)
         messages = [
             LLMMessage(role="system", content=self.prompt),
             LLMMessage(role="user", content=json.dumps({
                 "intent": task.intent, "user_text": task.target,
             }, ensure_ascii=False)),
         ]
-        response = await self._llm.complete(messages)
+        if tracer:
+            with tracer.span(f"llm:{self.name}", SpanKind.LLM) as llm_span:
+                response = await self._llm.complete(messages, request_id=request_id)
+                llm_span.set_attribute("prompt_tokens", response.usage.prompt_tokens)
+                llm_span.set_attribute("completion_tokens", response.usage.completion_tokens)
+        else:
+            response = await self._llm.complete(messages, request_id=request_id)
         try:
             data = json.loads(response.content)
             return SkillResult(reply_text=data.get("reply_text", ""), commands=[])

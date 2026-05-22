@@ -59,7 +59,8 @@ class Dispatcher:
                 task_span.set_attribute("target", task.target)
 
             for attempt in range(self._max_retries + 1):
-                # Pre-hooks
+                # Pre-hooks — always initialize to a default passing result
+                pre_result = HookResult(exit_code=0)
                 if tracer:
                     for hook in skill.pre_hooks:
                         with tracer.span("guard:pre", SpanKind.GUARDRAIL) as gs:
@@ -98,7 +99,14 @@ class Dispatcher:
                         continue
                     return TaskResult(status="failed", reason=str(e))
 
+                # Accumulate metric after successful execution
+                if tracer is not None and hasattr(tracer, 'accumulate_metric'):
+                    root = getattr(tracer, 'current_trace', None)
+                    if root:
+                        tracer.accumulate_metric(root.trace_id, "tool_calls", 1)
+
                 # Post-hooks
+                post_result = HookResult(exit_code=0)
                 if tracer:
                     for hook in skill.post_hooks:
                         with tracer.span("guard:post", SpanKind.GUARDRAIL) as gs:

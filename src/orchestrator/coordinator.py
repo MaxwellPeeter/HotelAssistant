@@ -122,6 +122,14 @@ JSON: {{"lang": "{lang}", "tasks": [{{"skill": "...", "intent": "...", "target":
                 llm_span.set_attribute("completion_tokens", response.usage.completion_tokens)
         else:
             response = await self._llm.complete(messages, request_id=request_id)
+
+        # Accumulate metrics after LLM call
+        if tracer is not None and hasattr(tracer, 'accumulate_metric'):
+            root = getattr(tracer, 'current_trace', None)
+            if root:
+                tracer.accumulate_metric(root.trace_id, "total_llm_calls", 1)
+                tracer.accumulate_metric(root.trace_id, "total_prompt_tokens", response.usage.prompt_tokens)
+                tracer.accumulate_metric(root.trace_id, "total_completion_tokens", response.usage.completion_tokens)
         try:
             plan = json.loads(response.content)
             logger.info("req=%s | plan_generated | lang=%s | plan_id=%s | tasks=%s",
