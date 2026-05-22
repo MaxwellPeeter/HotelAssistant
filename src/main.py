@@ -6,6 +6,8 @@ from src.llm.client import LLMClient
 from src.llm.adapters.anthropic import AnthropicAdapter
 from src.skills.registry import SkillRegistry
 from src.skills.device.skill import DeviceSkill
+from src.skills.service.skill import ServiceSkill
+from src.skills.info.skill import InfoSkill
 from src.orchestrator.coordinator import Coordinator
 from src.orchestrator.dispatch import Dispatcher
 from src.orchestrator.verifier import Verifier
@@ -27,6 +29,8 @@ async def main():
 
     registry = SkillRegistry()
     registry.register(DeviceSkill(llm_client=llm_client))
+    registry.register(ServiceSkill(llm_client=llm_client))
+    registry.register(InfoSkill(llm_client=llm_client))
 
     safety = SafetyValidator(SAFETY_DENY_LIST, DEVICE_PARAM_BOUNDS)
     coordinator = Coordinator(llm_client=llm_client, skill_registry=registry)
