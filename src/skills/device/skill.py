@@ -66,7 +66,10 @@ Examples:
 
 Each command MUST have:
 - "action": one of the names listed above
-- "params": device-specific parameters matching the examples
+
+When calling set_device_state tool, the action parameter MUST be one of exactly:
+set_light, set_ac, set_curtain, set_tv, set_fan, set_speaker, set_fan_light, set_projector
+Do NOT use generic names like "set_position", "off", "on", or "adjust" as the action parameter.
 
 ## Output
 You MUST first call tools, then output final JSON:
