@@ -121,6 +121,15 @@ async def run_tool_loop(
                 if handler:
                     result = await handler(tc["input"])
 
+            # Accumulate metrics for actual tool execution
+            if tracer is not None and hasattr(tracer, 'accumulate_metric'):
+                root = getattr(tracer, 'current_trace', None)
+                if root:
+                    if handler:
+                        tracer.accumulate_metric(root.trace_id, "tool_calls", 1)
+                    else:
+                        tracer.accumulate_metric(root.trace_id, "tool_errors", 1)
+
             if handler:
                 logger.debug("req=%s | tool_result | name=%s | result=%s",
                             request_id, tc["name"], json.dumps(result, ensure_ascii=False)[:500])

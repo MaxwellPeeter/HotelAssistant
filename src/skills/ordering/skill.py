@@ -69,7 +69,7 @@ If session_context contains "ordering_state" with active=true:
     Guest replies like "算了"/"cancel" → clear ordering_state.
 
 ## Output
-JSON: {{"reply_text": "...", "commands": [{{"action": "...", "params": {{...}}}}], "ordering_state": {{...}}}}"""
+JSON: {{"reply_text": "...", "commands": [{{"action": "...", "params": {{...}}}}], "ordering_state": {{...}}, "source_skill": "room-ordering"}}"""
 
     async def execute(self, task: Task, session_context: dict, **kwargs) -> SkillResult:
         from src.llm.types import LLMMessage

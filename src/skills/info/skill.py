@@ -43,7 +43,7 @@ class InfoSkill(Skill):
 4. If not in the list, say you don't know honestly
 
 ## Output
-JSON: {{"reply_text": "...", "commands": []}}"""
+JSON: {{"reply_text": "...", "commands": [], "source_skill": "info-query"}}"""
 
     async def execute(self, task: Task, session_context: dict, **kwargs) -> SkillResult:
         from src.llm.types import LLMMessage

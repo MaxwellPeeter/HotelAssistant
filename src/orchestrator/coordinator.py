@@ -93,9 +93,12 @@ class Coordinator:
             "en": "You are the pre-processing module of a hotel voice assistant. Parse guest speech-to-text into structured execution plan.",
         }
         rules = {
-            "zh": ["没说位置=当前房间", "没说数量=1", "太热/太冷=调节温度", "设备故障→报修", "闲聊→chitchat"],
-            "en": ["No location=current room", "No quantity=1", "Too hot/cold=adjust temp", "Device fault→repair", "Chat→chitchat"],
-            "yue": ["冇講位置=當前房間", "冇講數量=1", "太熱/太凍=調節溫度", "設備故障→報修", "閒聊→chitchat"],
+            "zh": ["没说位置=当前房间", "没说数量=1", "太热/太冷=调节温度", "设备故障→报修", "闲聊→chitchat",
+                   "设备名用英文: light/ac/curtain/tv/fan/speaker/fan_light/projector"],
+            "en": ["No location=current room", "No quantity=1", "Too hot/cold=adjust temp", "Device fault→repair", "Chat→chitchat",
+                   "Device names in English: light/ac/curtain/tv/fan/speaker/fan_light/projector"],
+            "yue": ["冇講位置=當前房間", "冇講數量=1", "太熱/太凍=調節溫度", "設備故障→報修", "閒聊→chitchat",
+                    "設備名用英文: light/ac/curtain/tv/fan/speaker/fan_light/projector"],
         }
         lang_rules = rules.get(lang, rules["zh"])
 

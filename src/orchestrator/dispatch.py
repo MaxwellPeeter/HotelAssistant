@@ -111,12 +111,6 @@ class Dispatcher:
                             tracer.accumulate_metric(root.trace_id, "tool_errors", 1)
                     return TaskResult(status="failed", reason=str(e))
 
-                # Accumulate metric after successful execution
-                if tracer is not None and hasattr(tracer, 'accumulate_metric'):
-                    root = getattr(tracer, 'current_trace', None)
-                    if root:
-                        tracer.accumulate_metric(root.trace_id, "tool_calls", 1)
-
                 # Always run hooks deterministically first
                 post_result = self._run_post_hooks(skill, output, task)
 

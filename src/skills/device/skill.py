@@ -49,8 +49,30 @@ class DeviceSkill(Skill):
 6. "AC noisy/空调好吵"→REPAIR, not device control
 7. Reply in SAME LANGUAGE as guest
 
+## Command Format
+You MUST call the set_device_state tool for each device operation.
+After the tool returns success, produce the final JSON output.
+
+Action names: set_light, set_ac, set_curtain, set_tv, set_fan, set_speaker, set_fan_light, set_projector
+
+Examples:
+- Turn on light -> {{"action": "set_light", "params": {{"on": true}}}}
+- Dim light -> {{"action": "set_light", "params": {{"brightness": 40}}}}
+- Turn off AC -> {{"action": "set_ac", "params": {{"on": false}}}}
+- Set AC to 24C -> {{"action": "set_ac", "params": {{"temperature": 24}}}}
+- Open curtain -> {{"action": "set_curtain", "params": {{"open": 100}}}}
+- Close curtain -> {{"action": "set_curtain", "params": {{"open": 0}}}}
+- Volume 50 -> {{"action": "set_tv", "params": {{"volume": 50}}}}
+
+Each command MUST have:
+- "action": one of the names listed above
+- "params": device-specific parameters matching the examples
+
 ## Output
-JSON: {{"reply_text": "reply in guest's language", "commands": [{{"action": "...", "params": {{...}}}}]}}"""
+You MUST first call tools, then output final JSON:
+{{"reply_text": "reply in guest's language", "commands": [{{"action": "...", "params": {{...}}}}], "source_skill": "device-control"}}
+
+IMPORTANT: Only respond about YOUR assigned task. Do not reference other devices or tasks."""
 
     async def execute(self, task: Task, session_context: dict, request_id: str = "", tracer=None) -> SkillResult:
         from src.llm.types import LLMMessage

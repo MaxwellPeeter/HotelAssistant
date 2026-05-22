@@ -29,7 +29,7 @@ Be warm, professional, and match the guest's language.
 4. For "good night/sleep/晚安/早唞", also trigger night mode awareness
 
 ## Output
-JSON: {"reply_text": "...", "commands": []}"""
+JSON: {"reply_text": "...", "commands": [], "source_skill": "chitchat"}"""
 
     async def execute(self, task: Task, session_context: dict, **kwargs) -> SkillResult:
         from src.llm.types import LLMMessage

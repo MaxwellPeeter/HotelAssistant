@@ -50,7 +50,7 @@ class ServiceSkill(Skill):
 4. Repair: log fault type, tell guest repair staff will contact them
 
 ## Output
-JSON: {{"reply_text": "...", "commands": [{{"action": "...", "params": {{...}}}}]}}"""
+JSON: {{"reply_text": "...", "commands": [{{"action": "...", "params": {{...}}}}], "source_skill": "service-request"}}"""
 
     async def execute(self, task: Task, session_context: dict, **kwargs) -> SkillResult:
         from src.llm.types import LLMMessage
