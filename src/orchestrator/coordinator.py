@@ -87,19 +87,17 @@ class Coordinator:
     def _detect_lang(text: str) -> str | None:
         """Detect language from text characters. Returns None if uncertain."""
         has_cjk = any('一' <= c <= '鿿' or '㐀' <= c <= '䶿' for c in text)
-        has_ascii = any(c.isascii() and c.isalpha() for c in text)
+        has_alpha = any(c.isalpha() for c in text)
         if has_cjk:
             return "zh"
-        if has_ascii and not has_cjk:
+        if has_alpha and not has_cjk:
             return "en"
         return None
 
     async def _generate_plan(self, segments: list[str], session: dict, request_id: str = "", tracer=None) -> dict:
-        lang = session.get("lang", "zh")
-        # Auto-detect: override session lang if input text doesn't match
+        session_lang = session.get("lang", "zh")
         detected = self._detect_lang(" ".join(segments))
-        if detected and detected != lang:
-            lang = detected
+        lang = detected or session_lang
         skill_descriptions = self._registry.descriptions_for_prompt()
 
         prompts = {
@@ -108,12 +106,18 @@ class Coordinator:
             "en": "You are the pre-processing module of a hotel voice assistant. Parse guest speech-to-text into structured execution plan.",
         }
         rules = {
-            "zh": ["没说位置=当前房间", "没说数量=1", "太热/太冷=调节温度", "设备故障→报修", "闲聊→chitchat",
-                   "设备名用英文: light/ac/curtain/tv/fan/speaker/fan_light/projector"],
-            "en": ["No location=current room", "No quantity=1", "Too hot/cold=adjust temp", "Device fault→repair", "Chat→chitchat",
-                   "Device names in English: light/ac/curtain/tv/fan/speaker/fan_light/projector"],
-            "yue": ["冇講位置=當前房間", "冇講數量=1", "太熱/太凍=調節溫度", "設備故障→報修", "閒聊→chitchat",
-                    "設備名用英文: light/ac/curtain/tv/fan/speaker/fan_light/projector"],
+            "zh": ["没说位置=当前房间", "没说数量=1", "太热/太冷=调节温度", "设备故障→报修",
+                   "晚安/我要睡了/睡觉→激活夜间场景(skill=device-control, intent=activate_scene, target=night_mode)",
+                   "设备名用英文: light/ac/curtain/tv/fan/speaker/fan_light/projector",
+                   "lang字段必须匹配住客输入的语言，不能沿用session的lang"],
+            "en": ["No location=current room", "No quantity=1", "Too hot/cold=adjust temp", "Device fault→repair",
+                   "good night/goodnight/sleep→activate night_mode scene (skill=device-control, intent=activate_scene, target=night_mode)",
+                   "Device names in English: light/ac/curtain/tv/fan/speaker/fan_light/projector",
+                   "lang field MUST match the language of guest input, NOT session lang"],
+            "yue": ["冇講位置=當前房間", "冇講數量=1", "太熱/太凍=調節溫度", "設備故障→報修",
+                    "早唞/我瞓覺啦/瞓覺→激活夜間場景(skill=device-control, intent=activate_scene, target=night_mode)",
+                    "設備名用英文: light/ac/curtain/tv/fan/speaker/fan_light/projector",
+                    "lang字段必須匹配住客輸入的語言，不能沿用session的lang"],
         }
         lang_rules = rules.get(lang, rules["zh"])
 
