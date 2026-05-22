@@ -5,342 +5,337 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hotel Assistant — Live Debug Console</title>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'SF Mono', 'Menlo', 'Monaco', monospace; background: #0d1117; color: #c9d1d9; height: 100vh; display: flex; flex-direction: column; }
-.header { background: #161b22; border-bottom: 1px solid #30363d; padding: 10px 20px; display: flex; align-items: center; gap: 12px; }
-.header h1 { font-size: 14px; font-weight: 600; color: #58a6ff; }
-.header .status { font-size: 12px; padding: 2px 8px; border-radius: 10px; }
-.header .status.connected { background: #1a3a1a; color: #3fb950; }
-.header .status.disconnected { background: #3a1a1a; color: #f85149; }
-.header input { background: #0d1117; border: 1px solid #30363d; color: #c9d1d9; padding: 4px 10px; border-radius: 4px; font-family: inherit; font-size: 12px; width: 200px; }
-.header label { font-size: 11px; color: #8b949e; }
-.main { display: flex; flex: 1; overflow: hidden; }
-.panel-left { width: 45%; display: flex; flex-direction: column; border-right: 1px solid #30363d; }
-.panel-right { width: 55%; display: flex; flex-direction: column; }
-.panel-chat { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.chat-msg { padding: 10px 12px; border-radius: 6px; font-size: 12px; line-height: 1.6; animation: fadeIn 0.2s; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-.chat-msg.user { background: #1a2a3a; border-left: 3px solid #58a6ff; align-self: flex-end; max-width: 90%; }
-.chat-msg.assistant { background: #1a2a1a; border-left: 3px solid #3fb950; max-width: 90%; }
-.chat-msg.error { background: #3a1a1a; border-left: 3px solid #f85149; max-width: 90%; }
-.chat-msg .role { font-weight: 600; font-size: 10px; text-transform: uppercase; margin-bottom: 4px; }
-.chat-msg.user .role { color: #58a6ff; }
-.chat-msg.assistant .role { color: #3fb950; }
-.chat-msg.error .role { color: #f85149; }
-.chat-msg .meta { font-size: 10px; color: #8b949e; margin-top: 4px; }
-.chat-commands { margin-top: 6px; }
-.chat-commands summary { font-size: 10px; color: #d2a8ff; cursor: pointer; }
-.chat-commands pre { background: #161b22; padding: 8px; border-radius: 4px; font-size: 11px; overflow-x: auto; margin-top: 4px; }
-.panel-input { border-top: 1px solid #30363d; padding: 10px 12px; display: flex; gap: 8px; }
-.panel-input input { flex: 1; background: #161b22; border: 1px solid #30363d; color: #c9d1d9; padding: 8px 12px; border-radius: 4px; font-family: inherit; font-size: 13px; }
-.panel-input input:focus { outline: none; border-color: #58a6ff; }
-.panel-input button { background: #238636; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; }
-.panel-input button:hover { background: #2ea043; }
-.panel-input button:disabled { opacity: 0.5; cursor: not-allowed; }
-.panel-right-header { padding: 10px 12px; border-bottom: 1px solid #30363d; font-size: 12px; font-weight: 600; color: #8b949e; display: flex; justify-content: space-between; }
-.trace-tree { flex: 1; overflow-y: auto; padding: 8px; }
-.trace-node { margin-left: 20px; position: relative; }
-.trace-node::before { content: ''; position: absolute; left: -12px; top: 0; bottom: 0; width: 1px; background: #30363d; }
-.trace-node-header { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; font-size: 11px; }
-.trace-node-header:hover { background: #161b22; border-radius: 3px; }
-.trace-toggle { font-size: 10px; width: 12px; color: #8b949e; }
-.trace-kind { font-size: 10px; padding: 1px 5px; border-radius: 3px; font-weight: 600; min-width: 30px; text-align: center; }
-.kind-agent { background: #1a3a5c; color: #58a6ff; }
-.kind-llm { background: #3a2a1a; color: #d29922; }
-.kind-tool { background: #1a3a2a; color: #3fb950; }
-.kind-guardrail { background: #3a1a2a; color: #f778ba; }
-.kind-evaluator { background: #2a1a3a; color: #d2a8ff; }
-.kind-retriever { background: #1a2a3a; color: #79c0ff; }
-.trace-name { color: #c9d1d9; }
-.trace-detail { color: #8b949e; font-size: 10px; }
-.trace-events { margin-left: 10px; }
-.trace-event { font-size: 10px; padding: 2px 0; color: #8b949e; display: flex; gap: 8px; }
-.trace-event-name { color: #d2a8ff; }
-.trace-root { margin-left: 0; }
-.trace-root::before { display: none; }
-.trace-root > .trace-node-header { border-bottom: 1px solid #21262d; margin-bottom: 4px; padding-bottom: 6px; }
-.stat-bar { display: flex; gap: 16px; padding: 8px 12px; background: #161b22; border-bottom: 1px solid #30363d; font-size: 11px; }
-.stat-item { display: flex; gap: 4px; align-items: center; }
-.stat-label { color: #8b949e; }
-.stat-value { color: #c9d1d9; font-weight: 600; }
-.stat-value.good { color: #3fb950; }
-.stat-value.warn { color: #d29922; }
-.stat-value.bad { color: #f85149; }
-.quick-btns { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px; }
-.quick-btn { font-size: 10px; padding: 4px 8px; background: #21262d; border: 1px solid #30363d; color: #8b949e; border-radius: 3px; cursor: pointer; font-family: inherit; }
-.quick-btn:hover { border-color: #58a6ff; color: #c9d1d9; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'SF Mono','Menlo',monospace;background:#0d1117;color:#c9d1d9;height:100vh;display:flex;flex-direction:column}
+.header{background:#161b22;border-bottom:1px solid #30363d;padding:8px 16px;display:flex;align-items:center;gap:12px;font-size:12px}
+.header h1{font-size:13px;font-weight:600;color:#58a6ff;white-space:nowrap}
+.header .status{padding:2px 8px;border-radius:10px;font-size:11px}
+.header .connected{background:#1a3a1a;color:#3fb950}
+.header .disconnected{background:#3a1a1a;color:#f85149}
+.header input, .header select{background:#0d1117;border:1px solid #30363d;color:#c9d1d9;padding:3px 8px;border-radius:4px;font:inherit;font-size:11px}
+.header label{color:#8b949e;font-size:10px}
+.main{display:flex;flex:1;overflow:hidden}
+.panel-left{width:40%;display:flex;flex-direction:column;border-right:1px solid #30363d}
+.panel-right{width:60%;display:flex;flex-direction:column}
+.panel-chat{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.chat-msg{padding:8px 10px;border-radius:5px;font-size:11px;line-height:1.5;animation:fadeIn 0.15s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.chat-msg.user{background:#1a2a3a;border-left:3px solid #58a6ff;align-self:flex-end;max-width:95%}
+.chat-msg.assistant{background:#1a2a1a;border-left:3px solid #3fb950;max-width:95%}
+.chat-msg.error{background:#3a1a1a;border-left:3px solid #f85149;max-width:95%}
+.chat-msg.system{background:#1a1a2a;border-left:3px solid #8b949e;max-width:95%;font-size:10px;color:#8b949e}
+.chat-msg .role{font-weight:600;font-size:9px;text-transform:uppercase;margin-bottom:2px;opacity:0.7}
+.chat-msg .meta{font-size:9px;color:#8b949e;margin-top:3px}
+.chat-commands{margin-top:4px}
+.chat-commands summary{font-size:10px;color:#d2a8ff;cursor:pointer}
+.chat-commands pre{background:#161b22;padding:6px;border-radius:3px;font-size:10px;overflow-x:auto;margin-top:3px;max-height:120px;overflow-y:auto}
+.panel-input{border-top:1px solid #30363d;padding:8px 10px;display:flex;gap:6px}
+.panel-input input{flex:1;background:#161b22;border:1px solid #30363d;color:#c9d1d9;padding:7px 10px;border-radius:4px;font:inherit;font-size:12px}
+.panel-input input:focus{outline:none;border-color:#58a6ff}
+.panel-input button{background:#238636;color:#fff;border:none;padding:7px 14px;border-radius:4px;cursor:pointer;font:inherit;font-size:11px;font-weight:600}
+.panel-input button:hover{background:#2ea043}
+.panel-input button:disabled{opacity:0.5;cursor:not-allowed}
+.stat-bar{display:flex;gap:12px;padding:6px 10px;background:#161b22;border-bottom:1px solid #30363d;font-size:10px;flex-wrap:wrap}
+.stat-item{display:flex;gap:3px;align-items:center}
+.stat-label{color:#8b949e}
+.stat-value{color:#c9d1d9;font-weight:600}
+.stat-value.good{color:#3fb950}
+.stat-value.warn{color:#d29922}
+.stat-value.bad{color:#f85149}
+.stat-sep{width:1px;background:#30363d;height:16px}
+.panel-right-header{padding:6px 10px;border-bottom:1px solid #30363d;font-size:11px;font-weight:600;color:#8b949e;display:flex;justify-content:space-between;align-items:center}
+.quick-btns{display:flex;gap:4px;flex-wrap:wrap;padding:6px 10px}
+.quick-btn{font-size:10px;padding:3px 7px;background:#21262d;border:1px solid #30363d;color:#8b949e;border-radius:3px;cursor:pointer;font:inherit;white-space:nowrap}
+.quick-btn:hover{border-color:#58a6ff;color:#c9d1d9}
+.trace-container{flex:1;overflow-y:auto;padding:6px;font-size:10px}
+.trace-empty{padding:30px;color:#484f58;text-align:center;font-size:11px}
+
+/* Trace root */
+.trace-root{margin-bottom:8px;background:#161b22;border:1px solid #21262d;border-radius:6px;overflow:hidden}
+.trace-root-header{padding:8px 10px;background:#1c2128;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:10px;cursor:pointer}
+.trace-root-header:hover{background:#21262d}
+.trace-root-id{color:#58a6ff;font-weight:600;font-size:11px}
+.trace-root-attr{color:#8b949e;font-size:10px}
+.trace-root-latency{color:#3fb950;font-weight:600;margin-left:auto}
+
+/* Span tree */
+.trace-tree{padding:4px 8px 8px 8px}
+.trace-node{margin-left:16px;position:relative}
+.trace-node::before{content:'';position:absolute;left:-10px;top:0;bottom:0;width:1px;background:#30363d}
+.trace-node-header{display:flex;align-items:center;gap:6px;padding:3px 6px;cursor:pointer;border-radius:3px;position:relative;line-height:1.4}
+.trace-node-header:hover{background:rgba(88,166,255,0.06)}
+.trace-toggle{font-size:9px;width:12px;color:#8b949e;flex-shrink:0}
+.trace-kind{font-size:9px;padding:1px 4px;border-radius:3px;font-weight:600;flex-shrink:0;min-width:28px;text-align:center}
+.kind-agent{background:#1a3a5c;color:#58a6ff}
+.kind-llm{background:#3a2a1a;color:#d29922}
+.kind-tool{background:#1a3a2a;color:#3fb950}
+.kind-guardrail{background:#3a1a2a;color:#f778ba}
+.kind-evaluator{background:#2a1a3a;color:#d2a8ff}
+.kind-retriever{background:#1a2a3a;color:#79c0ff}
+.trace-name{font-weight:600;font-size:10px}
+.trace-latency{color:#8b949e;font-size:9px;margin-left:auto;flex-shrink:0}
+.trace-status{font-size:9px;flex-shrink:0}
+.trace-timeline{position:absolute;bottom:0;left:0;height:2px;border-radius:1px;opacity:0.6}
+.trace-attrs{font-size:9px;color:#8b949e;margin-left:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.trace-events{margin-left:10px}
+.trace-event{font-size:9px;padding:2px 6px;color:#8b949e;display:flex;gap:6px}
+.trace-event-name{color:#d2a8ff;flex-shrink:0}
+.trace-event-attrs{color:#8b949e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trace-json-toggle{cursor:pointer;color:#58a6ff;font-size:9px;margin-left:4px}
+.trace-json-toggle:hover{text-decoration:underline}
+.trace-json-block{display:none;background:#0d1117;padding:6px 8px;margin:2px 0 2px 10px;border-radius:3px;font-size:9px;overflow-x:auto;max-height:200px;overflow-y:auto;border:1px solid #21262d;white-space:pre-wrap;word-break:break-all;color:#8b949e}
+.trace-json-block.open{display:block}
+.trace-expand-all{font-size:9px;color:#8b949e;cursor:pointer;margin-left:8px}
+.trace-expand-all:hover{color:#c9d1d9}
+
+/* Phase color markers */
+.phase-plan .trace-node-header{border-left:2px solid #58a6ff}
+.phase-exec .trace-node-header{border-left:2px solid #3fb950}
+.phase-verify .trace-node-header{border-left:2px solid #d2a8ff}
 </style>
 </head>
 <body>
 <div class="header">
-  <h1>⚡ Hotel Assistant Debug Console</h1>
+  <h1>Hotel Assistant — Debug Console</h1>
   <span id="status" class="status disconnected">disconnected</span>
-  <label>Room:</label>
-  <input id="room" value="1206" size="6">
-  <label>WS:</label>
-  <input id="wsUrl" value="ws://localhost:8765" size="22">
-  <button id="connectBtn" onclick="connect()" style="font-family:inherit;font-size:11px;padding:4px 10px;background:#21262d;border:1px solid #30363d;color:#c9d1d9;border-radius:4px;cursor:pointer;">Connect</button>
+  <label>Room:</label><input id="room" value="1206" size="5">
+  <label>WS:</label><input id="wsUrl" value="ws://localhost:8765" size="20">
+  <button onclick="connect()" style="font:inherit;font-size:10px;padding:3px 8px;background:#21262d;border:1px solid #30363d;color:#c9d1d9;border-radius:4px;cursor:pointer">Connect</button>
+  <label style="margin-left:8px">Theme:</label>
+  <select id="theme" onchange="switchTheme()" style="font:inherit;font-size:10px"><option value="dark">Dark</option><option value="light">Light</option></select>
 </div>
 
 <div class="main">
-  <div class="panel-left">
-    <div class="quick-btns" id="quickBtns">
-      <button class="quick-btn" onclick="sendText('开灯')">开灯</button>
-      <button class="quick-btn" onclick="sendText('好热啊')">好热啊</button>
-      <button class="quick-btn" onclick="sendText('关灯然后打开窗帘')">关灯+开窗帘</button>
-      <button class="quick-btn" onclick="sendText('晚安')">晚安</button>
-      <button class="quick-btn" onclick="sendText('送两瓶水')">送两瓶水</button>
-      <button class="quick-btn" onclick="sendText('泳池在几楼')">泳池在几楼</button>
-      <button class="quick-btn" onclick="sendText('来一份海南鸡饭')">海南鸡饭</button>
-      <button class="quick-btn" onclick="sendText('你好')">你好</button>
-      <button class="quick-btn" onclick="sendText('Turn on the lights')">Turn on lights</button>
-    </div>
-    <div class="panel-chat" id="chat"></div>
-    <div class="panel-input">
-      <input id="textInput" placeholder="输入住客语音文本…" onkeydown="if(event.key==='Enter')send()">
-      <button id="sendBtn" onclick="send()" disabled>Send</button>
-    </div>
+<div class="panel-left">
+  <div class="quick-btns" id="quickBtns">
+    <button class="quick-btn" onclick="sendText('开灯')">开灯</button>
+    <button class="quick-btn" onclick="sendText('好热啊')">好热啊</button>
+    <button class="quick-btn" onclick="sendText('关灯然后打开窗帘')">关灯+窗帘</button>
+    <button class="quick-btn" onclick="sendText('晚安')">晚安</button>
+    <button class="quick-btn" onclick="sendText('送两瓶水')">送两瓶水</button>
+    <button class="quick-btn" onclick="sendText('泳池在几楼')">泳池在几楼</button>
+    <button class="quick-btn" onclick="sendText('来一份海南鸡饭')">海南鸡饭</button>
+    <button class="quick-btn" onclick="sendText('Turn on the lights')">Turn on lights</button>
+    <button class="quick-btn" onclick="sendText('空调好吵')">空调好吵</button>
   </div>
-
-  <div class="panel-right">
-    <div class="stat-bar" id="stats">
-      <div class="stat-item"><span class="stat-label">Total:</span><span class="stat-value" id="statTotal">-</span></div>
-      <div class="stat-item"><span class="stat-label">Plan:</span><span class="stat-value" id="statPlan">-</span></div>
-      <div class="stat-item"><span class="stat-label">Execute:</span><span class="stat-value" id="statExec">-</span></div>
-      <div class="stat-item"><span class="stat-label">Verify:</span><span class="stat-value" id="statVerify">-</span></div>
-      <div class="stat-item"><span class="stat-label">Verdict:</span><span class="stat-value" id="statVerdict">-</span></div>
-    </div>
-    <div class="panel-right-header">
-      <span>Agent Trajectory (last trace)</span>
-      <span id="traceCount" style="color:#8b949e">0 traces</span>
-    </div>
-    <div class="trace-tree" id="traceTree">
-      <div style="padding:20px;color:#484f58;text-align:center;font-size:12px;">
-        Send a message to see the agent trajectory
-      </div>
-    </div>
+  <div class="panel-chat" id="chat"></div>
+  <div class="panel-input">
+    <input id="textInput" placeholder="住客语音文本…" onkeydown="if(event.key==='Enter')send()">
+    <button id="sendBtn" onclick="send()" disabled>Send</button>
   </div>
+</div>
+<div class="panel-right">
+  <div class="stat-bar" id="stats">
+    <div class="stat-item"><span class="stat-label">Total</span><span class="stat-value" id="sTotal">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">Plan</span><span class="stat-value" id="sPlan">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">Exec</span><span class="stat-value" id="sExec">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">Verify</span><span class="stat-value" id="sVerify">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">Tokens↓</span><span class="stat-value" id="sPrompt">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">Tokens↑</span><span class="stat-value" id="sComp">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">Spans</span><span class="stat-value" id="sSpans">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">Retries</span><span class="stat-value" id="sRetries">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">Verdict</span><span class="stat-value" id="sVerdict">-</span></div>
+  </div>
+  <div class="panel-right-header">
+    <span>Agent Trajectory</span>
+    <span><a class="trace-expand-all" onclick="expandAll()">[expand all]</a> <a class="trace-expand-all" onclick="collapseAll()">[collapse all]</a> <span id="traceCount" style="color:#8b949e;margin-left:6px">0</span></span>
+  </div>
+  <div class="trace-container" id="traceTree">
+    <div class="trace-empty">Send a message to see the agent trajectory</div>
+  </div>
+</div>
 </div>
 
 <script>
-let ws = null;
-let msgId = 0;
-let traceCount = 0;
+let ws = null, msgId = 0, traceCount = 0, allSpans = [];
 
-function connect() {
+function connect(){
   const url = document.getElementById('wsUrl').value;
   ws = new WebSocket(url);
-
-  ws.onopen = () => {
-    document.getElementById('status').textContent = 'connected';
-    document.getElementById('status').className = 'status connected';
-    document.getElementById('sendBtn').disabled = false;
-    document.getElementById('connectBtn').textContent = 'Reconnect';
-    appendChat('system', 'Connected to ' + url);
-  };
-
-  ws.onclose = () => {
-    document.getElementById('status').textContent = 'disconnected';
-    document.getElementById('status').className = 'status disconnected';
-    document.getElementById('sendBtn').disabled = true;
-    document.getElementById('connectBtn').textContent = 'Connect';
-  };
-
-  ws.onmessage = (e) => {
+  ws.onopen = () => { setStatus('connected'); document.getElementById('sendBtn').disabled = false; };
+  ws.onclose = () => { setStatus('disconnected'); document.getElementById('sendBtn').disabled = true; };
+  ws.onmessage = e => {
     const msg = JSON.parse(e.data);
-    if (msg.type === 'response') {
-      appendChat('assistant', msg.reply, msg.commands, msg.elapsed_ms);
-    } else if (msg.type === 'error') {
-      appendChat('error', msg.reply + ' [' + msg.reason + ']');
-    } else if (msg.type === 'trace') {
-      traceCount++;
-      document.getElementById('traceCount').textContent = traceCount + ' traces';
-      renderTrace(msg.trace);
-      updateStats(msg.trace);
+    if(msg.type === 'response') appendChat('assistant', msg.reply, msg.commands, msg.elapsed_ms);
+    else if(msg.type === 'error') appendChat('error', msg.reply + ' [' + msg.reason + ']');
+    else if(msg.type === 'trace') { traceCount++; document.getElementById('traceCount').textContent = traceCount; renderTrace(msg.trace); updateStats(msg.trace); }
+  };
+  ws.onerror = () => appendChat('error', 'Connection error');
+}
+
+function setStatus(s){const el=document.getElementById('status');el.textContent=s;el.className='status '+(s==='connected'?'connected':'disconnected')}
+
+function send(){const t=document.getElementById('textInput').value.trim();if(!t||!ws||ws.readyState!==WebSocket.OPEN)return;sendText(t)}
+function sendText(text){msgId++;document.getElementById('textInput').value='';appendChat('user',text);ws.send(JSON.stringify({type:'message',id:String(msgId),text,room_id:document.getElementById('room').value}))}
+
+function appendChat(role,text,commands,elapsed){
+  const d=document.createElement('div');d.className='chat-msg '+role;
+  const labels={user:'Guest',assistant:'Assistant',error:'Error',system:'System'};
+  d.innerHTML=`<div class="role">${labels[role]||role}</div><div>${esc(text)}</div>`;
+  if(commands&&commands.length){const s=document.createElement('details');s.className='chat-commands';s.innerHTML=`<summary>${commands.length} command(s)</summary>`;const p=document.createElement('pre');p.textContent=JSON.stringify(commands,null,2);s.appendChild(p);d.appendChild(s)}
+  if(elapsed){const m=document.createElement('div');m.className='meta';m.textContent=elapsed+'ms';d.appendChild(m)}
+  const c=document.getElementById('chat');c.appendChild(d);c.scrollTop=c.scrollHeight
+}
+
+function renderTrace(trace){
+  allSpans = []; countSpans(trace, allSpans);
+  const tree = document.getElementById('traceTree'); tree.innerHTML = '';
+
+  // Root card
+  const root = document.createElement('div'); root.className = 'trace-root';
+  const rootH = document.createElement('div'); rootH.className = 'trace-root-header';
+  let phaseClass = 'phase-plan';
+  rootH.innerHTML = `<span class="trace-root-id">${trace.trace_id||trace.span_id||'?'}</span>`;
+  if(trace.attributes){
+    const attrs = [];
+    for(const [k,v] of Object.entries(trace.attributes)){
+      if(k !== 'total_latency_ms' && k !== 'verdict' && k !== 'total_llm_calls') attrs.push(`${k}=${typeof v==='object'?JSON.stringify(v):v}`);
     }
-  };
-
-  ws.onerror = () => {
-    appendChat('error', 'WebSocket connection error');
-  };
-}
-
-function send() {
-  const text = document.getElementById('textInput').value.trim();
-  if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
-  sendText(text);
-}
-
-function sendText(text) {
-  msgId++;
-  const room = document.getElementById('room').value;
-  appendChat('user', text);
-  ws.send(JSON.stringify({ type: 'message', id: String(msgId), text, room_id: room }));
-  document.getElementById('textInput').value = '';
-}
-
-function appendChat(role, text, commands, elapsed) {
-  const div = document.createElement('div');
-  div.className = 'chat-msg ' + role;
-
-  const labels = { user: 'Guest', assistant: 'Assistant', error: 'Error', system: 'System' };
-  div.innerHTML = `<div class="role">${labels[role]}</div><div>${escapeHtml(text)}</div>`;
-
-  if (commands && commands.length > 0) {
-    const summary = document.createElement('details');
-    summary.className = 'chat-commands';
-    summary.innerHTML = `<summary>${commands.length} command(s)</summary>`;
-    const pre = document.createElement('pre');
-    pre.textContent = JSON.stringify(commands, null, 2);
-    summary.appendChild(pre);
-    div.appendChild(summary);
+    rootH.innerHTML += `<span class="trace-root-attr">${attrs.join(' | ')}</span>`;
   }
+  rootH.innerHTML += `<span class="trace-root-latency">${Math.round(trace.latency_ms||0)}ms</span>`;
+  rootH.onclick = function(e){ e.stopPropagation(); const t = root.querySelector('.trace-tree'); if(t) t.style.display = t.style.display==='none'?'block':'none'; };
 
-  if (elapsed) {
-    const meta = document.createElement('div');
-    meta.className = 'meta';
-    meta.textContent = elapsed + 'ms';
-    div.appendChild(meta);
-  }
-
-  const chat = document.getElementById('chat');
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
-}
-
-function renderTrace(trace) {
-  const tree = document.getElementById('traceTree');
-  tree.innerHTML = '';
-
-  const root = document.createElement('div');
-  root.className = 'trace-node trace-root';
-  root.appendChild(buildTraceNode(trace, 0));
+  const treeDiv = document.createElement('div'); treeDiv.className = 'trace-tree';
+  if(trace.children){ trace.children.forEach(c => treeDiv.appendChild(buildNode(c,0,trace.latency_ms||1))); }
+  root.appendChild(rootH); root.appendChild(treeDiv);
   tree.appendChild(root);
 }
 
-function buildTraceNode(node, depth) {
-  const container = document.createElement('div');
-  container.className = 'trace-node';
+function countSpans(node, arr){ arr.push(node); if(node.children) node.children.forEach(c => countSpans(c,arr)); }
 
-  const header = document.createElement('div');
-  header.className = 'trace-node-header';
-  header.style.paddingLeft = (depth * 0) + 'px';
+function buildNode(node, depth, totalMs){
+  const container = document.createElement('div'); container.className = 'trace-node';
+  // Phase color
+  if(node.name&&node.name.startsWith('phase:plan')) container.classList.add('phase-plan');
+  else if(node.name&&node.name.startsWith('phase:execute')) container.classList.add('phase-exec');
+  else if(node.name&&node.name.startsWith('phase:verify')) container.classList.add('phase-verify');
 
-  const toggle = document.createElement('span');
-  toggle.className = 'trace-toggle';
-  const hasChildren = node.children && node.children.length > 0;
-  toggle.textContent = hasChildren ? '▼' : '·';
+  const header = document.createElement('div'); header.className = 'trace-node-header';
+  const hasKids = node.children && node.children.length > 0;
+
+  // Toggle
+  const toggle = document.createElement('span'); toggle.className = 'trace-toggle'; toggle.textContent = hasKids ? '▼' : '·';
   header.appendChild(toggle);
 
-  const kind = document.createElement('span');
-  kind.className = 'trace-kind kind-' + node.kind;
-  kind.textContent = node.kind;
+  // Kind badge
+  const kind = document.createElement('span'); kind.className = 'trace-kind kind-' + (node.kind||'agent'); kind.textContent = node.kind||'?';
   header.appendChild(kind);
 
-  const name = document.createElement('span');
-  name.className = 'trace-name';
-  name.textContent = node.name;
+  // Name
+  const name = document.createElement('span'); name.className = 'trace-name'; name.textContent = node.name||'?';
   header.appendChild(name);
 
-  if (node.latency_ms > 0) {
-    const latency = document.createElement('span');
-    latency.className = 'trace-detail';
-    latency.textContent = Math.round(node.latency_ms) + 'ms';
-    header.appendChild(latency);
+  // Status
+  if(node.status === 'error'){ const st = document.createElement('span'); st.className = 'trace-status'; st.textContent = '✗'; st.style.color = '#f85149'; header.appendChild(st); }
+
+  // Attributes (compact, no filtering)
+  const attrs = [];
+  if(node.attributes){ for(const [k,v] of Object.entries(node.attributes)){ attrs.push(`${k}=${typeof v==='object'?JSON.stringify(v):v}`); } }
+  if(attrs.length){ const a = document.createElement('span'); a.className = 'trace-attrs'; a.textContent = attrs.join(' | '); header.appendChild(a); }
+
+  // Latency + timeline
+  if(node.latency_ms > 0){
+    const pct = Math.min(100, (node.latency_ms / totalMs) * 100);
+    const tl = document.createElement('span'); tl.className = 'trace-timeline';
+    const color = node.kind==='llm'?'#d29922':node.kind==='tool'?'#3fb950':node.kind==='guardrail'?'#f778ba':'#58a6ff';
+    tl.style.cssText = `position:static;display:inline-block;width:${Math.max(2,pct/2)}px;height:2px;background:${color};border-radius:1px;opacity:0.5;margin:0 4px;flex-shrink:0;`;
+    header.appendChild(tl);
+
+    const lat = document.createElement('span'); lat.className = 'trace-latency'; lat.textContent = Math.round(node.latency_ms) + 'ms';
+    header.appendChild(lat);
   }
 
-  if (node.status === 'error') {
-    const st = document.createElement('span');
-    st.className = 'trace-detail';
-    st.style.color = '#f85149';
-    st.textContent = '✗';
-    header.appendChild(st);
-  }
+  // JSON expand toggle
+  const jsonToggle = document.createElement('span'); jsonToggle.className = 'trace-json-toggle'; jsonToggle.textContent = '{…}';
+  jsonToggle.onclick = function(e){ e.stopPropagation(); const b = container.querySelector('.trace-json-block'); if(b){ b.classList.toggle('open'); jsonToggle.textContent = b.classList.contains('open') ? '{—}' : '{…}'; } };
+  header.appendChild(jsonToggle);
 
-  // Attributes
-  if (node.attributes && Object.keys(node.attributes).length > 0) {
-    const attrs = document.createElement('span');
-    attrs.className = 'trace-detail';
-    const relevant = {};
-    for (const [k, v] of Object.entries(node.attributes)) {
-      if (!k.startsWith('total_') && k !== 'room_id' && k !== 'lang' && k !== 'llm_model') {
-        relevant[k] = v;
-      }
-    }
-    if (Object.keys(relevant).length > 0) {
-      attrs.textContent = JSON.stringify(relevant).replace(/"/g, '').replace(/{|}/g, '').substring(0, 80);
-      header.appendChild(attrs);
-    }
-  }
+  // Full JSON block
+  const jsonBlock = document.createElement('div'); jsonBlock.className = 'trace-json-block';
+  const exportObj = { name: node.name, kind: node.kind, span_id: node.span_id, latency_ms: Math.round(node.latency_ms||0), status: node.status };
+  if(node.attributes && Object.keys(node.attributes).length) exportObj.attributes = node.attributes;
+  if(node.events && node.events.length) exportObj.events = node.events;
+  jsonBlock.textContent = JSON.stringify(exportObj, null, 2);
+  container.appendChild(jsonBlock);
 
-  // Events
-  const eventsDiv = document.createElement('div');
-  eventsDiv.className = 'trace-events';
-  if (node.events && node.events.length > 0) {
+  // Events (no truncation)
+  if(node.events && node.events.length){
+    const evDiv = document.createElement('div'); evDiv.className = 'trace-events';
     node.events.forEach(ev => {
-      const evDiv = document.createElement('div');
-      evDiv.className = 'trace-event';
-      const evName = document.createElement('span');
-      evName.className = 'trace-event-name';
-      evName.textContent = ev.name;
-      evDiv.appendChild(evName);
-      if (ev.attributes && Object.keys(ev.attributes).length > 0) {
-        const evAttr = document.createElement('span');
-        evAttr.textContent = JSON.stringify(ev.attributes).replace(/"/g, '').substring(0, 60);
-        evDiv.appendChild(evAttr);
-      }
-      eventsDiv.appendChild(evDiv);
+      const evRow = document.createElement('div'); evRow.className = 'trace-event';
+      evRow.innerHTML = `<span class="trace-event-name">▶ ${esc(ev.name)}</span><span class="trace-event-attrs">${ev.attributes?JSON.stringify(ev.attributes):''}</span>`;
+      evDiv.appendChild(evRow);
     });
+    container.appendChild(evDiv);
   }
 
   container.appendChild(header);
-  container.appendChild(eventsDiv);
 
   // Children
-  if (hasChildren) {
-    const childrenDiv = document.createElement('div');
-    childrenDiv.style.display = 'block';
-    node.children.forEach(child => {
-      childrenDiv.appendChild(buildTraceNode(child, depth + 1));
-    });
-    container.appendChild(childrenDiv);
-
-    header.addEventListener('click', () => {
-      const display = childrenDiv.style.display;
-      childrenDiv.style.display = display === 'none' ? 'block' : 'none';
-      toggle.textContent = display === 'none' ? '▼' : '▶';
+  if(hasKids){
+    const kids = document.createElement('div'); kids.style.display = 'block';
+    node.children.forEach(c => kids.appendChild(buildNode(c, depth+1, totalMs)));
+    container.appendChild(kids);
+    header.addEventListener('click',function(e){
+      if(e.target.classList.contains('trace-json-toggle')) return;
+      const disp = kids.style.display === 'none' ? 'block' : 'none';
+      kids.style.display = disp; toggle.textContent = disp === 'none' ? '▶' : '▼';
     });
   }
 
   return container;
 }
 
-function updateStats(trace) {
-  document.getElementById('statTotal').textContent = Math.round(trace.attributes?.total_latency_ms || trace.latency_ms || 0) + 'ms';
-
-  // Find phase latencies from child spans
-  let planMs = 0, execMs = 0, verifyMs = 0;
-  if (trace.children) {
-    trace.children.forEach(c => {
-      if (c.name === 'phase:plan') planMs = c.latency_ms || 0;
-      if (c.name === 'phase:execute') execMs = c.latency_ms || 0;
-      if (c.name === 'phase:verify') verifyMs = c.latency_ms || 0;
-    });
-  }
-  document.getElementById('statPlan').textContent = Math.round(planMs) + 'ms';
-  document.getElementById('statExec').textContent = Math.round(execMs) + 'ms';
-  document.getElementById('statVerify').textContent = Math.round(verifyMs) + 'ms';
-
-  const verdict = trace.attributes?.verdict || '-';
-  const vEl = document.getElementById('statVerdict');
-  vEl.textContent = verdict;
-  vEl.className = 'stat-value ' + (verdict === 'pass' ? 'good' : 'bad');
+function updateStats(trace){
+  document.getElementById('sTotal').textContent = Math.round(trace.latency_ms||trace.attributes?.total_latency_ms||0) + 'ms';
+  let plan=0,exec=0,verify=0;
+  if(trace.children){ trace.children.forEach(c => { if(c.name==='phase:plan')plan=c.latency_ms||0; if(c.name==='phase:execute')exec=c.latency_ms||0; if(c.name==='phase:verify')verify=c.latency_ms||0; }); }
+  document.getElementById('sPlan').textContent = Math.round(plan)+'ms';
+  document.getElementById('sExec').textContent = Math.round(exec)+'ms';
+  document.getElementById('sVerify').textContent = Math.round(verify)+'ms';
+  document.getElementById('sPrompt').textContent = trace.attributes?.total_prompt_tokens || '-';
+  document.getElementById('sComp').textContent = trace.attributes?.total_completion_tokens || '-';
+  document.getElementById('sSpans').textContent = allSpans.length;
+  document.getElementById('sRetries').textContent = trace.attributes?.retry_count || '0';
+  const v = trace.attributes?.verdict || '-';
+  const ve = document.getElementById('sVerdict'); ve.textContent = v; ve.className = 'stat-value ' + (v==='pass'?'good':'bad');
 }
 
-function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function expandAll(){
+  document.querySelectorAll('.trace-tree').forEach(e => e.style.display = 'block');
+  document.querySelectorAll('.trace-node > div').forEach(e => { if(e.style) e.style.display = 'block'; });
+  document.querySelectorAll('.trace-toggle').forEach(e => e.textContent = '▼');
+}
+function collapseAll(){
+  document.querySelectorAll('.trace-tree').forEach(e => e.style.display = 'block'); // keep root open
+  document.querySelectorAll('.trace-node > div:nth-child(2)').forEach(e => { if(e.style) e.style.display = 'none'; });
+  document.querySelectorAll('.trace-toggle').forEach(e => { if(e.textContent === '▼') e.textContent = '▶'; });
+}
 
-// Auto-connect on load
-window.addEventListener('load', () => { connect(); });
+function switchTheme(){
+  const t = document.getElementById('theme').value;
+  if(t === 'light'){
+    document.body.style.background = '#ffffff'; document.body.style.color = '#24292f';
+    document.querySelectorAll('.header,.stat-bar,.panel-right-header,.panel-input').forEach(e=>{e.style.background='#f6f8fa';e.style.borderColor='#d0d7de'});
+    document.querySelectorAll('.chat-msg.user').forEach(e=>e.style.background='#ddf4ff');
+    document.querySelectorAll('.chat-msg.assistant').forEach(e=>e.style.background='#dafbe1');
+    document.querySelectorAll('.chat-msg.error').forEach(e=>e.style.background='#ffebe9');
+    document.querySelectorAll('.trace-root,.trace-root-header').forEach(e=>{e.style.background='#f6f8fa';e.style.borderColor='#d0d7de'});
+    document.querySelectorAll('.trace-json-block').forEach(e=>{e.style.background='#f6f8fa';e.style.borderColor='#d0d7de';e.style.color='#57606a'});
+  } else {
+    document.body.style.background = '#0d1117'; document.body.style.color = '#c9d1d9';
+    document.querySelectorAll('.header,.stat-bar,.panel-right-header,.panel-input').forEach(e=>{e.style.background='#161b22';e.style.borderColor='#30363d'});
+    document.querySelectorAll('.chat-msg.user').forEach(e=>e.style.background='#1a2a3a');
+    document.querySelectorAll('.chat-msg.assistant').forEach(e=>e.style.background='#1a2a1a');
+    document.querySelectorAll('.chat-msg.error').forEach(e=>e.style.background='#3a1a1a');
+    document.querySelectorAll('.trace-root,.trace-root-header').forEach(e=>{e.style.background='#161b22';e.style.borderColor='#21262d'});
+    document.querySelectorAll('.trace-json-block').forEach(e=>{e.style.background='#0d1117';e.style.borderColor='#21262d';e.style.color='#8b949e'});
+  }
+}
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+window.addEventListener('load',()=>{connect()});
 </script>
 </body>
 </html>
