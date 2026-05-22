@@ -45,10 +45,8 @@ class InfoSkill(Skill):
 ## Output
 JSON: {{"reply_text": "...", "commands": [], "source_skill": "info-query"}}"""
 
-    async def execute(self, task: Task, session_context: dict, **kwargs) -> SkillResult:
+    async def execute(self, task: Task, session_context: dict, request_id: str = "", tracer=None) -> SkillResult:
         from src.llm.types import LLMMessage
-        request_id = kwargs.get("request_id", "")
-        tracer = kwargs.get("tracer", None)
         messages = [
             LLMMessage(role="system", content=self.prompt),
             LLMMessage(role="user", content=json.dumps({
@@ -60,6 +58,11 @@ JSON: {{"reply_text": "...", "commands": [], "source_skill": "info-query"}}"""
                 response = await self._llm.complete(messages, tools=self.get_tools_for_llm(), request_id=request_id)
                 llm_span.set_attribute("prompt_tokens", response.usage.prompt_tokens)
                 llm_span.set_attribute("completion_tokens", response.usage.completion_tokens)
+                root = getattr(tracer, 'current_trace', None)
+                if root:
+                    tracer.accumulate_metric(root.trace_id, "total_llm_calls", 1)
+                    tracer.accumulate_metric(root.trace_id, "total_prompt_tokens", response.usage.prompt_tokens)
+                    tracer.accumulate_metric(root.trace_id, "total_completion_tokens", response.usage.completion_tokens)
         else:
             response = await self._llm.complete(messages, tools=self.get_tools_for_llm(), request_id=request_id)
         try:
