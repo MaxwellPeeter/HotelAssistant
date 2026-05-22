@@ -1,6 +1,8 @@
 import logging
 from enum import Enum
 
+from src.config import settings
+
 logger = logging.getLogger("hotel.circuit_breaker")
 
 
@@ -11,12 +13,12 @@ class BreakerStatus(str, Enum):
 
 
 class CircuitBreaker:
-    def __init__(self, max_tokens: int = 8000, max_llm_calls: int = 10,
-                 max_tool_calls: int = 15, max_cost_usd: float = 0.05):
-        self.max_tokens = max_tokens
-        self.max_llm_calls = max_llm_calls
-        self.max_tool_calls = max_tool_calls
-        self.max_cost_usd = max_cost_usd
+    def __init__(self, max_tokens=None, max_llm_calls=None,
+                 max_tool_calls=None, max_cost_usd=None):
+        self.max_tokens = max_tokens if max_tokens is not None else settings.max_tokens_per_request
+        self.max_llm_calls = max_llm_calls if max_llm_calls is not None else 10
+        self.max_tool_calls = max_tool_calls if max_tool_calls is not None else 15
+        self.max_cost_usd = max_cost_usd if max_cost_usd is not None else settings.max_cost_per_request_usd
 
     def check(self, total_tokens: int = 0, llm_calls: int = 0,
               tool_calls: int = 0, cost: float = 0.0) -> BreakerStatus:

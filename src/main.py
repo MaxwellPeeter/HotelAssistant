@@ -21,13 +21,17 @@ from src.logging_setup import setup_logging
 
 
 async def main():
-    logger = setup_logging()
+    logger = setup_logging(
+        level_name=settings.log_level,
+        log_path=settings.log_path,
+        retention_days=settings.log_retention_days,
+    )
     logger.info("log_level=%s | host=%s | port=%s | provider=%s | model=%s",
-                "INFO", settings.ws_host, settings.ws_port,
+                settings.log_level, settings.ws_host, settings.ws_port,
                 settings.llm_provider, settings.llm_model)
     adapter = DeepSeekAdapter(
         model=settings.llm_model,
-        api_key=settings.llm_api_key,
+        api_key=settings.llm_api_key.get_secret_value(),
         base_url=settings.llm_base_url,
     )
     llm_client = LLMClient(adapter=adapter)

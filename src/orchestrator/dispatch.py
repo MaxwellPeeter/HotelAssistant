@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 
+from src.config import settings
 from src.skills.base import Task, TaskResult, SkillResult
 from src.skills.registry import SkillRegistry
 from src.safety.validator import SafetyValidator, HookResult
@@ -14,9 +15,11 @@ class Dispatcher:
         self,
         skill_registry: SkillRegistry,
         safety_validator: SafetyValidator,
-        max_retries: int = 2,
+        max_retries: int = None,
         telemetry=None,
     ):
+        if max_retries is None:
+            max_retries = settings.max_retries_per_task
         self._registry = skill_registry
         self._safety = safety_validator
         self._max_retries = max_retries

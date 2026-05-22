@@ -1,6 +1,7 @@
 import json
 import logging
 
+from src.config import settings
 from src.llm.client import LLMClient
 from src.llm.types import LLMMessage, LLMTool, LLMResponse
 
@@ -12,9 +13,11 @@ async def run_tool_loop(
     messages: list[LLMMessage],
     tools: list[LLMTool],
     tool_handlers: dict,
-    max_iterations: int = 5,
+    max_iterations: int = None,
     request_id: str = "",
 ) -> str:
+    if max_iterations is None:
+        max_iterations = settings.tool_loop_max_iterations
     """
     ReAct-style tool-use loop.
 

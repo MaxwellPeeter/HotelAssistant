@@ -3,6 +3,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import Optional
 
+from src.config import settings
+
 logger = logging.getLogger("hotel.session")
 
 
@@ -89,7 +91,9 @@ class Session:
 
 
 class SessionStore:
-    def __init__(self, redis_client, ttl_seconds: int = 86400):
+    def __init__(self, redis_client, ttl_seconds: int = None):
+        if ttl_seconds is None:
+            ttl_seconds = settings.session_ttl_seconds
         self._redis = redis_client
         self._ttl = ttl_seconds
 

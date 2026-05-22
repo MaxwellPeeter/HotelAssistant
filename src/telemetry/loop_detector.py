@@ -1,11 +1,15 @@
 import collections
 import logging
 
+from src.config import settings
+
 logger = logging.getLogger("hotel.loop_detector")
 
 
 class LoopDetector:
-    def __init__(self, window_size: int = 5):
+    def __init__(self, window_size=None):
+        if window_size is None:
+            window_size = settings.loop_window_size
         self._window = collections.deque(maxlen=window_size)
 
     def check(self, tool_call_signature: str) -> bool:

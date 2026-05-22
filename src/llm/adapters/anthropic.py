@@ -6,11 +6,13 @@ from src.llm.types import LLMMessage, LLMResponse, LLMTool, LLMUsage
 class AnthropicAdapter:
     """Anthropic Claude API 适配器"""
 
-    def __init__(self, model: str, api_key: str, base_url: str = ""):
+    def __init__(self, model: str, api_key: str, base_url: str = "",
+                 max_tokens: int = 4096, http_timeout: int = 60):
         self.model = model
         self.api_key = api_key
         self.base_url = base_url or "https://api.anthropic.com"
-        self._client = httpx.AsyncClient(timeout=60.0)
+        self._max_tokens = max_tokens
+        self._client = httpx.AsyncClient(timeout=http_timeout)
 
     def _build_headers(self) -> dict:
         return {
