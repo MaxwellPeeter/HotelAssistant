@@ -1,0 +1,119 @@
+import json
+from dataclasses import dataclass, field
+from typing import Optional
+
+
+@dataclass
+class OrderItem:
+    name: str
+    quantity: int = 1
+    notes: str = ""
+
+
+@dataclass
+class Cart:
+    items: list[OrderItem] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "items": [{"name": i.name, "quantity": i.quantity, "notes": i.notes} for i in self.items]
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict | None) -> Optional["Cart"]:
+        if data is None:
+            return None
+        cart = cls()
+        for item in data.get("items", []):
+            cart.items.append(OrderItem(**item))
+        return cart
+
+
+@dataclass
+class Alarm:
+    time: str      # "HH:MM"
+    date: str      # "YYYY-MM-DD"
+    label: str = ""
+
+    def to_dict(self) -> dict:
+        return {"time": self.time, "date": self.date, "label": self.label}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Alarm":
+        return cls(**data)
+
+
+@dataclass
+class Session:
+    room_id: str
+    lang: str = "zh"
+    history: list[dict] = field(default_factory=list)
+    last_skill: str = ""
+    last_target: str = ""
+    cart: Cart | None = None
+    alarms: list[Alarm] = field(default_factory=list)
+
+    MAX_HISTORY = 20
+
+    def add_history(self, role: str, content: str):
+        self.history.append({"role": role, "content": content})
+        if len(self.history) > self.MAX_HISTORY:
+            self.history = self.history[-self.MAX_HISTORY:]
+
+    def to_dict(self) -> dict:
+        return {
+            "room_id": self.room_id,
+            "lang": self.lang,
+            "history": self.history,
+            "last_skill": self.last_skill,
+            "last_target": self.last_target,
+            "cart": self.cart.to_dict() if self.cart else None,
+            "alarms": [a.to_dict() for a in self.alarms],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Session":
+        session = cls(
+            room_id=data["room_id"],
+            lang=data.get("lang", "zh"),
+            last_skill=data.get("last_skill", ""),
+            last_target=data.get("last_target", ""),
+        )
+        session.history = data.get("history", [])
+        session.cart = Cart.from_dict(data.get("cart"))
+        session.alarms = [Alarm.from_dict(a) for a in data.get("alarms", [])]
+        return session
+
+
+class SessionStore:
+    def __init__(self, redis_client, ttl_seconds: int = 86400):
+        self._redis = redis_client
+        self._ttl = ttl_seconds
+
+    def _key(self, room_id: str) -> str:
+        return f"session:{room_id}"
+
+    def save(self, session: Session):
+        self._redis.setex(
+            self._key(session.room_id),
+            self._ttl,
+            json.dumps(session.to_dict(), ensure_ascii=False),
+        )
+
+    def load(self, room_id: str) -> Session | None:
+        data = self._redis.get(self._key(room_id))
+        if data is None:
+            return None
+        return Session.from_dict(json.loads(data))
+
+    def update_context(self, room_id: str, **kwargs):
+        session = self.load(room_id)
+        if session is None:
+            return
+        for key, value in kwargs.items():
+            if hasattr(session, key):
+                setattr(session, key, value)
+        self.save(session)
+
+    def delete(self, room_id: str):
+        self._redis.delete(self._key(room_id))
