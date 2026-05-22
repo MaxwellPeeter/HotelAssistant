@@ -9,9 +9,7 @@
 body{font-family:'SF Mono','Menlo',monospace;background:#0d1117;color:#c9d1d9;height:100vh;display:flex;flex-direction:column}
 .header{background:#161b22;border-bottom:1px solid #30363d;padding:8px 16px;display:flex;align-items:center;gap:12px;font-size:12px}
 .header h1{font-size:13px;font-weight:600;color:#58a6ff;white-space:nowrap}
-.header .status{padding:2px 8px;border-radius:10px;font-size:11px}
-.header .connected{background:#1a3a1a;color:#3fb950}
-.header .disconnected{background:#3a1a1a;color:#f85149}
+.header .status{padding:2px 8px;border-radius:10px;font-size:11px}.header .connected{background:#1a3a1a;color:#3fb950}.header .disconnected{background:#3a1a1a;color:#f85149}
 .header input,.header select{background:#0d1117;border:1px solid #30363d;color:#c9d1d9;padding:3px 8px;border-radius:4px;font:inherit;font-size:11px}
 .header label{color:#8b949e;font-size:10px}
 .main{display:flex;flex:1;overflow:hidden}
@@ -26,84 +24,56 @@ body{font-family:'SF Mono','Menlo',monospace;background:#0d1117;color:#c9d1d9;he
 .chat-msg.system{background:#1a1a2a;border-left:3px solid #8b949e;max-width:95%;font-size:10px;color:#8b949e}
 .chat-msg .role{font-weight:600;font-size:9px;text-transform:uppercase;margin-bottom:2px;opacity:0.7}
 .chat-msg .meta{font-size:9px;color:#8b949e;margin-top:3px}
-.chat-commands{margin-top:4px}
-.chat-commands summary{font-size:10px;color:#d2a8ff;cursor:pointer}
+.chat-commands{margin-top:4px}.chat-commands summary{font-size:10px;color:#d2a8ff;cursor:pointer}
 .chat-commands pre{background:#161b22;padding:6px;border-radius:3px;font-size:10px;overflow-x:auto;margin-top:3px;max-height:120px;overflow-y:auto}
 .panel-input{border-top:1px solid #30363d;padding:8px 10px;display:flex;gap:6px}
 .panel-input input{flex:1;background:#161b22;border:1px solid #30363d;color:#c9d1d9;padding:7px 10px;border-radius:4px;font:inherit;font-size:12px}
 .panel-input input:focus{outline:none;border-color:#58a6ff}
 .panel-input button{background:#238636;color:#fff;border:none;padding:7px 14px;border-radius:4px;cursor:pointer;font:inherit;font-size:11px;font-weight:600}
-.panel-input button:hover{background:#2ea043}
-.panel-input button:disabled{opacity:0.5;cursor:not-allowed}
+.panel-input button:hover{background:#2ea043}.panel-input button:disabled{opacity:0.5;cursor:not-allowed}
 .stat-bar{display:flex;gap:12px;padding:6px 10px;background:#161b22;border-bottom:1px solid #30363d;font-size:10px;flex-wrap:wrap}
-.stat-item{display:flex;gap:3px;align-items:center}
-.stat-label{color:#8b949e}
-.stat-value{color:#c9d1d9;font-weight:600}
-.stat-value.good{color:#3fb950}
-.stat-value.warn{color:#d29922}
-.stat-value.bad{color:#f85149}
-.stat-sep{width:1px;background:#30363d;height:16px}
+.stat-item{display:flex;gap:3px;align-items:center}.stat-label{color:#8b949e}.stat-value{color:#c9d1d9;font-weight:600}
+.stat-value.good{color:#3fb950}.stat-value.warn{color:#d29922}.stat-value.bad{color:#f85149}.stat-sep{width:1px;background:#30363d;height:16px}
 .panel-right-header{padding:6px 10px;border-bottom:1px solid #30363d;font-size:11px;font-weight:600;color:#8b949e;display:flex;justify-content:space-between;align-items:center}
 .quick-btns{display:flex;gap:4px;flex-wrap:wrap;padding:6px 10px}
 .quick-btn{font-size:10px;padding:3px 7px;background:#21262d;border:1px solid #30363d;color:#8b949e;border-radius:3px;cursor:pointer;font:inherit;white-space:nowrap}
 .quick-btn:hover{border-color:#58a6ff;color:#c9d1d9}
 .trace-container{flex:1;overflow-y:auto;padding:6px;font-size:10px}
 .trace-empty{padding:30px;color:#484f58;text-align:center;font-size:11px}
-
-/* Trace root card */
 .trace-root{margin-bottom:8px;background:#161b22;border:1px solid #21262d;border-radius:6px;overflow:hidden}
 .trace-root-header{padding:8px 10px;background:#1c2128;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:10px;cursor:pointer}
 .trace-root-header:hover{background:#21262d}
-.trace-root-id{color:#58a6ff;font-weight:600;font-size:11px}
-.trace-root-attr{color:#8b949e;font-size:10px}
-.trace-root-latency{color:#3fb950;font-weight:600;margin-left:auto}
-
-/* Span tree */
+.trace-root-id{color:#58a6ff;font-weight:600;font-size:11px}.trace-root-attr{color:#8b949e;font-size:10px}.trace-root-latency{color:#3fb950;font-weight:600;margin-left:auto}
 .trace-tree{padding:4px 8px 8px 8px}
 .trace-node{margin-left:16px;position:relative}
 .trace-node::before{content:'';position:absolute;left:-10px;top:0;bottom:0;width:1px;background:#30363d}
-.trace-node-header{display:flex;align-items:center;gap:6px;padding:3px 6px;cursor:pointer;border-radius:3px;position:relative;line-height:1.4;overflow:hidden}
+.trace-node-header{display:flex;align-items:center;gap:5px;padding:3px 6px;cursor:pointer;border-radius:3px;position:relative;line-height:1.4;overflow:hidden;flex-wrap:wrap}
 .trace-node-header:hover{background:rgba(88,166,255,0.08)}
-
-/* Waterfall bar behind each span row */
-.trace-waterfall{position:absolute;top:0;left:0;height:100%;opacity:0.12;z-index:0;pointer-events:none;border-radius:3px}
+.trace-waterfall{position:absolute;top:0;left:0;height:100%;opacity:0.10;z-index:0;pointer-events:none;border-radius:3px}
 .wf-agent{background:#58a6ff}.wf-llm{background:#d29922}.wf-tool{background:#3fb950}.wf-guardrail{background:#f778ba}.wf-evaluator{background:#d2a8ff}.wf-retriever{background:#79c0ff}
-
-/* Error highlight */
 .span-error .trace-node-header{background:rgba(248,81,73,0.12)!important;animation:errPulse 3s infinite}
 @keyframes errPulse{0%,100%{background:rgba(248,81,73,0.12)}50%{background:rgba(248,81,73,0.22)}}
 .span-error::before{background:#f85149!important}
-
 .trace-toggle{font-size:9px;width:12px;color:#8b949e;flex-shrink:0;z-index:1}
 .trace-kind{font-size:9px;padding:1px 4px;border-radius:3px;font-weight:600;flex-shrink:0;min-width:28px;text-align:center;z-index:1}
 .kind-agent{background:#1a3a5c;color:#58a6ff}.kind-llm{background:#3a2a1a;color:#d29922}.kind-tool{background:#1a3a2a;color:#3fb950}.kind-guardrail{background:#3a1a2a;color:#f778ba}.kind-evaluator{background:#2a1a3a;color:#d2a8ff}.kind-retriever{background:#1a2a3a;color:#79c0ff}
 .trace-name{font-weight:600;font-size:10px;z-index:1}
-.trace-latency{color:#8b949e;font-size:9px;margin-left:auto;flex-shrink:0;z-index:1}
+.trace-latency{color:#8b949e;font-size:9px;flex-shrink:0;z-index:1}
 .trace-status{font-size:9px;flex-shrink:0;z-index:1}
-.trace-attrs{font-size:9px;color:#8b949e;margin-left:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;z-index:1}
-
-/* Iteration badge */
+.trace-attrs{font-size:9px;color:#8b949e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:1}
 .trace-iter{font-size:8px;padding:1px 4px;border-radius:3px;background:#2a1a3a;color:#d2a8ff;font-weight:600;white-space:nowrap;z-index:1}
-
-/* Event count badge */
 .trace-evcnt{font-size:8px;padding:1px 4px;border-radius:3px;background:#1a2a3a;color:#79c0ff;font-weight:600;white-space:nowrap;z-index:1;cursor:pointer}
 .trace-evcnt:hover{background:#1a3a5c;color:#58a6ff}
-
 .trace-events{margin-left:10px}
 .trace-event{font-size:9px;padding:2px 6px;color:#8b949e;display:flex;gap:6px}
 .trace-event-name{color:#d2a8ff;flex-shrink:0}
 .trace-event-attrs{color:#8b949e}
-.trace-json-toggle{cursor:pointer;color:#58a6ff;font-size:9px;margin-left:4px;z-index:1}
+.trace-json-toggle{cursor:pointer;color:#58a6ff;font-size:9px;z-index:1}
 .trace-json-toggle:hover{text-decoration:underline}
 .trace-json-block{display:none;background:#0d1117;padding:6px 8px;margin:2px 0 2px 10px;border-radius:3px;font-size:9px;overflow-x:auto;max-height:200px;overflow-y:auto;border:1px solid #21262d;white-space:pre-wrap;word-break:break-all;color:#8b949e}
 .trace-json-block.open{display:block}
-.trace-expand-all{font-size:9px;color:#8b949e;cursor:pointer;margin-left:8px}
-.trace-expand-all:hover{color:#c9d1d9}
-
-/* Phase color markers */
+.trace-expand-all{font-size:9px;color:#8b949e;cursor:pointer;margin-left:8px}.trace-expand-all:hover{color:#c9d1d9}
 .phase-plan .trace-node-header{border-left:2px solid #58a6ff}.phase-exec .trace-node-header{border-left:2px solid #3fb950}.phase-verify .trace-node-header{border-left:2px solid #d2a8ff}
-
-/* Waterfall summary bar at root level */
 .waterfall-summary{width:100%;height:18px;background:#161b22;border-radius:3px;margin:6px 0;position:relative;overflow:hidden;display:flex}
 .wf-segment{height:100%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;min-width:0}
 .wf-segment:first-child{border-radius:3px 0 0 3px}.wf-segment:last-child{border-radius:0 3px 3px 0}
@@ -119,10 +89,9 @@ body{font-family:'SF Mono','Menlo',monospace;background:#0d1117;color:#c9d1d9;he
   <label style="margin-left:8px">Theme:</label>
   <select id="theme" onchange="switchTheme()" style="font:inherit;font-size:10px"><option value="dark">Dark</option><option value="light">Light</option></select>
 </div>
-
 <div class="main">
 <div class="panel-left">
-  <div class="quick-btns" id="quickBtns">
+  <div class="quick-btns">
     <button class="quick-btn" onclick="sendText('开灯')">开灯</button>
     <button class="quick-btn" onclick="sendText('好热啊')">好热啊</button>
     <button class="quick-btn" onclick="sendText('关灯然后打开窗帘')">关灯+窗帘</button>
@@ -145,9 +114,9 @@ body{font-family:'SF Mono','Menlo',monospace;background:#0d1117;color:#c9d1d9;he
     <div class="stat-item"><span class="stat-label">Plan</span><span class="stat-value" id="sPlan">-</span></div><div class="stat-sep"></div>
     <div class="stat-item"><span class="stat-label">Exec</span><span class="stat-value" id="sExec">-</span></div><div class="stat-sep"></div>
     <div class="stat-item"><span class="stat-label">Verify</span><span class="stat-value" id="sVerify">-</span></div><div class="stat-sep"></div>
-    <div class="stat-item"><span class="stat-label">Tokens↓</span><span class="stat-value" id="sPrompt">-</span></div><div class="stat-sep"></div>
-    <div class="stat-item"><span class="stat-label">Tokens↑</span><span class="stat-value" id="sComp">-</span></div><div class="stat-sep"></div>
-    <div class="stat-item"><span class="stat-label">Spans</span><span class="stat-value" id="sSpans">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">LLM</span><span class="stat-value" id="sLLM">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">Tools</span><span class="stat-value" id="sTools">-</span></div><div class="stat-sep"></div>
+    <div class="stat-item"><span class="stat-label">Tokens</span><span class="stat-value" id="sTokens">-</span></div><div class="stat-sep"></div>
     <div class="stat-item"><span class="stat-label">Retries</span><span class="stat-value" id="sRetries">-</span></div><div class="stat-sep"></div>
     <div class="stat-item"><span class="stat-label">Verdict</span><span class="stat-value" id="sVerdict">-</span></div>
   </div>
@@ -160,29 +129,23 @@ body{font-family:'SF Mono','Menlo',monospace;background:#0d1117;color:#c9d1d9;he
   </div>
 </div>
 </div>
-
 <script>
-let ws = null, msgId = 0, traceCount = 0, allSpans = [];
-
+let ws=null,msgId=0,traceCount=0,allSpans=[];
 function connect(){
-  const url = document.getElementById('wsUrl').value;
-  ws = new WebSocket(url);
-  ws.onopen = () => { setStatus('connected'); document.getElementById('sendBtn').disabled = false; };
-  ws.onclose = () => { setStatus('disconnected'); document.getElementById('sendBtn').disabled = true; };
-  ws.onmessage = e => {
-    const msg = JSON.parse(e.data);
-    if(msg.type === 'response') appendChat('assistant', msg.reply, msg.commands, msg.elapsed_ms);
-    else if(msg.type === 'error') appendChat('error', msg.reply + ' [' + msg.reason + ']');
-    else if(msg.type === 'trace') { traceCount++; document.getElementById('traceCount').textContent = traceCount; renderTrace(msg.trace); updateStats(msg.trace); }
+  const url=document.getElementById('wsUrl').value;ws=new WebSocket(url);
+  ws.onopen=()=>{setStatus('connected');document.getElementById('sendBtn').disabled=false};
+  ws.onclose=()=>{setStatus('disconnected');document.getElementById('sendBtn').disabled=true};
+  ws.onmessage=e=>{
+    const msg=JSON.parse(e.data);
+    if(msg.type==='response')appendChat('assistant',msg.reply,msg.commands,msg.elapsed_ms);
+    else if(msg.type==='error')appendChat('error',msg.reply+' ['+msg.reason+']');
+    else if(msg.type==='trace'){traceCount++;document.getElementById('traceCount').textContent=traceCount;renderTrace(msg.trace);updateStats(msg.trace)}
   };
-  ws.onerror = () => appendChat('error', 'Connection error');
+  ws.onerror=()=>appendChat('error','Connection error');
 }
-
 function setStatus(s){const el=document.getElementById('status');el.textContent=s;el.className='status '+(s==='connected'?'connected':'disconnected')}
-
 function send(){const t=document.getElementById('textInput').value.trim();if(!t||!ws||ws.readyState!==WebSocket.OPEN)return;sendText(t)}
 function sendText(text){msgId++;document.getElementById('textInput').value='';appendChat('user',text);ws.send(JSON.stringify({type:'message',id:String(msgId),text,room_id:document.getElementById('room').value}))}
-
 function appendChat(role,text,commands,elapsed){
   const d=document.createElement('div');d.className='chat-msg '+role;
   const labels={user:'Guest',assistant:'Assistant',error:'Error',system:'System'};
@@ -192,227 +155,145 @@ function appendChat(role,text,commands,elapsed){
   const c=document.getElementById('chat');c.appendChild(d);c.scrollTop=c.scrollHeight
 }
 
-function flatTree(node, out, depth, parentPhase){
-  const n = {node, depth};
-  if(node.name&&node.name.startsWith('phase:')) parentPhase = node.name;
-  n.phase = parentPhase;
-  out.push(n);
-  if(node.children) node.children.forEach(c => flatTree(c, out, depth+1, parentPhase));
-  return out;
-}
-
 function findIter(node){
-  if(node.events) for(const ev of node.events) if(ev.name==='tool_result'||ev.attributes?.iteration) return ev.attributes?.iteration||'?';
-  if(node.children) for(const c of node.children){ const v = findIter(c); if(v) return v; }
-  return null;
+  if(node.events) for(const ev of node.events) if(ev.name==='tool_result'||ev.attributes&&ev.attributes.iteration) return ev.attributes.iteration||'?';
+  if(node.children) for(const c of node.children){const v=findIter(c);if(v)return v}
+  return null
 }
 
-function buildWaterfall(nodes, totalMs, container){
-  if(!totalMs) return;
-  const phases = {};
-  nodes.forEach(n => {
-    const name = n.node.name||'';
-    let key = 'other';
-    if(name.startsWith('phase:plan')) key = 'plan';
-    else if(name.startsWith('phase:execute')) key = 'exec';
-    else if(name.startsWith('phase:verify')) key = 'verify';
-    else if(n.phase && n.phase.includes('plan')) key = 'plan';
-    else if(n.phase && n.phase.includes('execute')) key = 'exec';
-    else if(n.phase && n.phase.includes('verify')) key = 'verify';
-    if(!phases[key]) phases[key] = {ms:0, color:'#8b949e', label:key};
-    phases[key].ms += (n.node.latency_ms||0);
+function makeWaterfall(nodes,totalMs,container){
+  if(!totalMs)return;
+  const phases={}; nodes.forEach(n=>{
+    const nm=n.node.name||'';let k='other';
+    if(nm.startsWith('phase:plan'))k='plan';else if(nm.startsWith('phase:execute'))k='exec';else if(nm.startsWith('phase:verify'))k='verify';
+    else if(n.phase&&n.phase.includes('plan'))k='plan';else if(n.phase&&n.phase.includes('execute'))k='exec';else if(n.phase&&n.phase.includes('verify'))k='verify';
+    if(!phases[k])phases[k]={ms:0,color:'#8b949e',label:k};phases[k].ms+=(n.node.latency_ms||0)
   });
-  const colors = {plan:'#58a6ff',exec:'#3fb950',verify:'#d2a8ff',other:'#484f58'};
-  Object.keys(phases).forEach(k => phases[k].color = colors[k]||colors.other);
-
-  const bar = document.createElement('div'); bar.className = 'waterfall-summary';
-  const keys = ['plan','exec','verify','other'];
-  keys.forEach(k => {
-    if(!phases[k]||phases[k].ms<=0) return;
-    const seg = document.createElement('div'); seg.className = 'wf-segment';
-    const pct = Math.max(1, (phases[k].ms/totalMs)*100);
-    seg.style.width = pct+'%'; seg.style.background = phases[k].color;
-    seg.textContent = pct>8 ? phases[k].label+' '+Math.round(phases[k].ms)+'ms' : '';
-    seg.title = phases[k].label+' '+Math.round(phases[k].ms)+'ms ('+Math.round(pct)+'%)';
-    bar.appendChild(seg);
+  const colors={plan:'#58a6ff',exec:'#3fb950',verify:'#d2a8ff',other:'#484f58'};
+  Object.keys(phases).forEach(k=>phases[k].color=colors[k]||colors.other);
+  const bar=document.createElement('div');bar.className='waterfall-summary';
+  ['plan','exec','verify','other'].forEach(k=>{
+    if(!phases[k]||phases[k].ms<=0)return;
+    const seg=document.createElement('div');seg.className='wf-segment';
+    const pct=Math.max(1,(phases[k].ms/totalMs)*100);seg.style.width=pct+'%';seg.style.background=phases[k].color;
+    seg.textContent=pct>8?phases[k].label+' '+Math.round(phases[k].ms)+'ms':'';
+    seg.title=phases[k].label+' '+Math.round(phases[k].ms)+'ms ('+Math.round(pct)+'%)';bar.appendChild(seg)
   });
+  const td=container.querySelector('.trace-tree');if(td)td.insertBefore(bar,td.firstChild)
+}
 
-  const treeDiv = container.querySelector('.trace-tree');
-  if(treeDiv) treeDiv.insertBefore(bar, treeDiv.firstChild);
+function countSpans(node,arr){arr.push(node);if(node.children)node.children.forEach(c=>countSpans(c,arr))}
+
+function flatTree(node,out,depth,parentPhase){
+  const n={node,depth};if(node.name&&node.name.startsWith('phase:'))parentPhase=node.name;n.phase=parentPhase;out.push(n);
+  if(node.children)node.children.forEach(c=>flatTree(c,out,depth+1,parentPhase));return out
 }
 
 function renderTrace(trace){
-  allSpans = []; countSpans(trace, allSpans);
-  const tree = document.getElementById('traceTree'); tree.innerHTML = '';
-
-  const root = document.createElement('div'); root.className = 'trace-root';
-  const rootH = document.createElement('div'); rootH.className = 'trace-root-header';
-  rootH.innerHTML = `<span class="trace-root-id">${trace.trace_id||trace.span_id||'?'}</span>`;
+  allSpans=[];countSpans(trace,allSpans);
+  const tree=document.getElementById('traceTree');tree.innerHTML='';
+  const root=document.createElement('div');root.className='trace-root';
+  const rootH=document.createElement('div');rootH.className='trace-root-header';
+  rootH.innerHTML='<span class="trace-root-id">'+(trace.trace_id||trace.span_id||'?')+'</span>';
   if(trace.attributes){
-    const attrs = [];
-    for(const [k,v] of Object.entries(trace.attributes)){
-      if(k !== 'total_latency_ms' && k !== 'verdict' && k !== 'total_llm_calls') attrs.push(`${k}=${typeof v==='object'?JSON.stringify(v):v}`);
-    }
-    rootH.innerHTML += `<span class="trace-root-attr">${attrs.join(' | ')}</span>`;
+    const a=trace.attributes,parts=[];
+    if(a.verdict)parts.push('verdict='+a.verdict);if(a.llm_model)parts.push('model='+a.llm_model);
+    parts.push('llm='+(a.total_llm_calls||0),'tools='+(a.tool_calls||0)+'/'+(a.tool_errors||0)+'err','spans='+allSpans.length);
+    parts.push('tokens='+(a.total_prompt_tokens||0)+'↓/'+(a.total_completion_tokens||0)+'↑');
+    rootH.innerHTML+='<span class="trace-root-attr">'+parts.join(' | ')+'</span>'
   }
-  rootH.innerHTML += `<span class="trace-root-latency">${Math.round(trace.latency_ms||0)}ms</span>`;
-  rootH.onclick = function(e){ e.stopPropagation(); const t = root.querySelector('.trace-tree'); if(t) t.style.display = t.style.display==='none'?'block':'none'; };
-
-  const treeDiv = document.createElement('div'); treeDiv.className = 'trace-tree';
-  if(trace.children){ trace.children.forEach(c => treeDiv.appendChild(buildNode(c,0,trace.latency_ms||1))); }
-  root.appendChild(rootH); root.appendChild(treeDiv);
-
-  // Waterfall at root level
-  const totalMs = trace.latency_ms || trace.attributes?.total_latency_ms || 1;
-  if(trace.children && totalMs > 0){
-    const allNodes = flatTree(trace, [], 0, '');
-    buildWaterfall(allNodes, totalMs, root);
-  }
-
-  tree.appendChild(root);
+  const total=Math.round(trace.latency_ms||trace.attributes&&trace.attributes.total_latency_ms||0);
+  rootH.innerHTML+='<span class="trace-root-latency">'+total+'ms</span>';
+  rootH.onclick=function(e){e.stopPropagation();const t=root.querySelector('.trace-tree');if(t)t.style.display=t.style.display==='none'?'block':'none'};
+  const treeDiv=document.createElement('div');treeDiv.className='trace-tree';
+  if(trace.children)trace.children.forEach(c=>treeDiv.appendChild(buildNode(c,0,trace.latency_ms||1)));
+  root.appendChild(rootH);root.appendChild(treeDiv);
+  const totalMs=trace.latency_ms||trace.attributes&&trace.attributes.total_latency_ms||1;
+  if(trace.children&&totalMs>0){const allNodes=flatTree(trace,[],0,'');makeWaterfall(allNodes,totalMs,root)}
+  tree.appendChild(root)
 }
 
-function countSpans(node, arr){ arr.push(node); if(node.children) node.children.forEach(c => countSpans(c,arr)); }
+function buildNode(node,depth,totalMs){
+  const container=document.createElement('div');container.className='trace-node';
+  if(node.status==='error')container.classList.add('span-error');
+  if(node.name&&node.name.startsWith('phase:plan'))container.classList.add('phase-plan');
+  else if(node.name&&node.name.startsWith('phase:execute'))container.classList.add('phase-exec');
+  else if(node.name&&node.name.startsWith('phase:verify'))container.classList.add('phase-verify');
+  const header=document.createElement('div');header.className='trace-node-header';
+  const hasKids=node.children&&node.children.length>0;
+  if(node.latency_ms>0&&totalMs>0){const wf=document.createElement('div');wf.className='trace-waterfall wf-'+(node.kind||'agent');wf.style.width=Math.max(1,(node.latency_ms/totalMs)*100)+'%';header.appendChild(wf)}
+  const toggle=document.createElement('span');toggle.className='trace-toggle';toggle.textContent=hasKids?'▼':'·';header.appendChild(toggle);
+  const kind=document.createElement('span');kind.className='trace-kind kind-'+(node.kind||'agent');kind.textContent=node.kind||'?';header.appendChild(kind);
+  const name=document.createElement('span');name.className='trace-name';name.textContent=node.name||'?';header.appendChild(name);
+  if(node.span_id){const sid=document.createElement('span');sid.className='trace-iter';sid.style.background='#1a2a3a';sid.style.color='#8b949e';sid.textContent='id:'+(node.span_id||'').slice(0,8);sid.title='span_id='+node.span_id;header.appendChild(sid)}
+  const iterMatch=(node.name||'').match(/iteration[=:]\s*(\d+)/i);const iterFromEvents=findIter(node);
+  if(iterMatch||iterFromEvents){const iter=document.createElement('span');iter.className='trace-iter';iter.textContent='iter #'+(iterMatch?iterMatch[1]:iterFromEvents);header.appendChild(iter)}
 
-function buildNode(node, depth, totalMs){
-  const container = document.createElement('div'); container.className = 'trace-node';
-  if(node.status === 'error') container.classList.add('span-error');
+  const a=node.attributes||{};
 
-  // Phase color marker
-  if(node.name&&node.name.startsWith('phase:plan')) container.classList.add('phase-plan');
-  else if(node.name&&node.name.startsWith('phase:execute')) container.classList.add('phase-exec');
-  else if(node.name&&node.name.startsWith('phase:verify')) container.classList.add('phase-verify');
+  // LLM: model + tokens
+  if(node.kind==='llm'){const parts=[];if(a.llm_model)parts.push('model='+a.llm_model);
+    const pt=a.total_prompt_tokens||a.prompt_tokens||0,ct=a.total_completion_tokens||a.completion_tokens||0;
+    if(pt||ct)parts.push(pt+'↓/'+ct+'↑');if(parts.length){const s=document.createElement('span');s.className='trace-attrs';s.style.color='#d29922';s.textContent=parts.join(' ');header.appendChild(s)}}
 
-  const header = document.createElement('div'); header.className = 'trace-node-header';
-  const hasKids = node.children && node.children.length > 0;
+  // Tool: device+action+params
+  if(node.kind==='tool'){const parts=[];if(a.device)parts.push('device='+a.device);if(a.action)parts.push(a.action);
+    if(a.params)parts.push(JSON.stringify(a.params));if(a.success!==undefined)parts.push(a.success?'✓':'✗');
+    if(parts.length){const s=document.createElement('span');s.className='trace-attrs';s.style.color='#3fb950';s.textContent=parts.join(' | ');header.appendChild(s)}}
 
-  // Waterfall bar behind
-  if(node.latency_ms > 0 && totalMs > 0){
-    const wf = document.createElement('div'); wf.className = 'trace-waterfall wf-'+(node.kind||'agent');
-    wf.style.width = Math.max(1, (node.latency_ms/totalMs)*100)+'%'; header.appendChild(wf);
-  }
+  // Guardrail: hook + exit
+  if(node.kind==='guardrail'){const parts=[];if(a.hook||a.hook_name)parts.push('hook='+(a.hook||a.hook_name));
+    if(a.exit_code!==undefined){parts.push('exit='+a.exit_code);parts.push(a.exit_code===0?'✓passed':a.exit_code===2?'✗blocked':'⚠warn')}
+    if(a.message)parts.push(a.message);if(parts.length){const s=document.createElement('span');s.className='trace-attrs';s.style.color='#f778ba';s.textContent=parts.join(' | ');header.appendChild(s)}}
 
-  // Toggle
-  const toggle = document.createElement('span'); toggle.className = 'trace-toggle'; toggle.textContent = hasKids ? '▼' : '·';
-  header.appendChild(toggle);
+  // Evaluator
+  if(node.kind==='evaluator'){const parts=[];if(a.status)parts.push(a.status);if(a.aligned!==undefined)parts.push('aligned='+a.aligned);
+    if(a.score!==undefined)parts.push('score='+a.score);if(a.command_count!==undefined)parts.push('cmds='+a.command_count);
+    if(parts.length){const s=document.createElement('span');s.className='trace-attrs';s.style.color='#d2a8ff';s.textContent=parts.join(' | ');header.appendChild(s)}}
 
-  // Kind badge
-  const kind = document.createElement('span'); kind.className = 'trace-kind kind-'+(node.kind||'agent'); kind.textContent = node.kind||'?';
-  header.appendChild(kind);
+  // Retriever
+  if(node.kind==='retriever'){const parts=[];if(a.cache_hit!==undefined)parts.push(a.cache_hit?'cache=hit':'cache=miss');
+    if(a.found!==undefined)parts.push('found='+a.found);if(parts.length){const s=document.createElement('span');s.className='trace-attrs';s.style.color='#79c0ff';s.textContent=parts.join(' | ');header.appendChild(s)}}
 
-  // Name
-  const name = document.createElement('span'); name.className = 'trace-name'; name.textContent = node.name||'?';
-  header.appendChild(name);
+  // Generic extra attrs
+  const consumed={llm_model:1,total_prompt_tokens:1,total_completion_tokens:1,prompt_tokens:1,completion_tokens:1,device:1,action:1,params:1,success:1,hook:1,hook_name:1,exit_code:1,message:1,status:1,aligned:1,score:1,command_count:1,cache_hit:1,found:1,latency_ms:1,total_latency_ms:1,verdict:1,retry_count:1,task_count:1,lang:1,user_text:1,plan_id:1,issue_count:1,intent:1,target:1,room_id:1,total_llm_calls:1,tool_calls:1,tool_errors:1,llm_model:1};
+  const extra=[];if(node.attributes)for(const[k,v]of Object.entries(node.attributes)){if(consumed[k])continue;extra.push(k+'='+(typeof v==='object'?JSON.stringify(v):v))}
+  if(extra.length){const ea=document.createElement('span');ea.className='trace-attrs';ea.textContent=extra.join(' | ');header.appendChild(ea)}
 
-  // Iteration badge — detect from name pattern or events
-  const iterMatch = (node.name||'').match(/iteration[=:]\s*(\d+)/i);
-  const iterFromEvents = findIter(node);
-  if(iterMatch||iterFromEvents){
-    const iter = document.createElement('span'); iter.className = 'trace-iter';
-    iter.textContent = 'iter #'+(iterMatch?iterMatch[1]:iterFromEvents);
-    header.appendChild(iter);
-  }
+  if(node.status==='error'){const st=document.createElement('span');st.className='trace-status';st.textContent='✗';st.style.color='#f85149';header.appendChild(st)}
+  const evCount=(node.events||[]).length;
+  if(evCount>0){const evc=document.createElement('span');evc.className='trace-evcnt';evc.textContent='ⓔ'+evCount;evc.title=evCount+' event(s)';evc.onclick=function(e){e.stopPropagation();const d=container.querySelector('.trace-events');if(d)d.style.display=d.style.display==='none'?'block':'none'};header.appendChild(evc);
+    const sm=(node.events||[]).slice(0,3).map(e=>e.name).join(', ');if(sm&&evCount<=5){const evs=document.createElement('span');evs.className='trace-attrs';evs.style.color='#79c0ff';evs.textContent='['+sm+(evCount>3?',…':'')+']';header.appendChild(evs)}}
 
-  // Error indicator
-  if(node.status === 'error'){ const st = document.createElement('span'); st.className = 'trace-status'; st.textContent = '✗'; st.style.color = '#f85149'; header.appendChild(st); }
-
-  // Event count badge
-  const evCount = (node.events||[]).length;
-  if(evCount > 0){
-    const evc = document.createElement('span'); evc.className = 'trace-evcnt'; evc.textContent = 'ⓔ'+evCount;
-    evc.title = evCount+' event(s) — click toggle to show';
-    evc.onclick = function(e){ e.stopPropagation(); const evDiv = container.querySelector('.trace-events'); if(evDiv) evDiv.style.display = evDiv.style.display==='none'?'block':'none'; };
-    header.appendChild(evc);
-  }
-
-  // Attributes (all, no filtering)
-  const attrs = [];
-  if(node.attributes){ for(const [k,v] of Object.entries(node.attributes)){ attrs.push(`${k}=${typeof v==='object'?JSON.stringify(v):v}`); } }
-  if(attrs.length){ const a = document.createElement('span'); a.className = 'trace-attrs'; a.textContent = attrs.join(' | '); header.appendChild(a); }
-
-  // Latency
-  if(node.latency_ms > 0){
-    const lat = document.createElement('span'); lat.className = 'trace-latency'; lat.textContent = Math.round(node.latency_ms)+'ms';
-    header.appendChild(lat);
-  }
-
-  // JSON expand toggle
-  const jsonToggle = document.createElement('span'); jsonToggle.className = 'trace-json-toggle'; jsonToggle.textContent = '{…}';
-  jsonToggle.onclick = function(e){ e.stopPropagation(); const b = container.querySelector('.trace-json-block'); if(b){ b.classList.toggle('open'); jsonToggle.textContent = b.classList.contains('open')?'{—}':'{…}'; } };
-  header.appendChild(jsonToggle);
-
-  // Full JSON block
-  const jsonBlock = document.createElement('div'); jsonBlock.className = 'trace-json-block';
-  const exportObj = {name:node.name,kind:node.kind,span_id:node.span_id,latency_ms:Math.round(node.latency_ms||0),status:node.status};
-  if(node.attributes&&Object.keys(node.attributes).length) exportObj.attributes = node.attributes;
-  if(node.events&&node.events.length) exportObj.events = node.events;
-  jsonBlock.textContent = JSON.stringify(exportObj,null,2);
-  container.appendChild(jsonBlock);
-
-  // Events (full, no truncation)
-  if(evCount > 0){
-    const evDiv = document.createElement('div'); evDiv.className = 'trace-events';
-    node.events.forEach(ev => {
-      const evRow = document.createElement('div'); evRow.className = 'trace-event';
-      evRow.innerHTML = `<span class="trace-event-name">▶ ${esc(ev.name)}</span><span class="trace-event-attrs">${ev.attributes?JSON.stringify(ev.attributes):''}</span>`;
-      evDiv.appendChild(evRow);
-    });
-    container.appendChild(evDiv);
-  }
-
+  if(node.latency_ms>0){const pct=totalMs>0?Math.round((node.latency_ms/totalMs)*100):0;const lat=document.createElement('span');lat.className='trace-latency';lat.textContent=Math.round(node.latency_ms)+'ms'+(pct>0?' ('+pct+'%)':'');header.appendChild(lat)}
+  const jsonToggle=document.createElement('span');jsonToggle.className='trace-json-toggle';jsonToggle.textContent='{…}';jsonToggle.onclick=function(e){e.stopPropagation();const b=container.querySelector('.trace-json-block');if(b){b.classList.toggle('open');jsonToggle.textContent=b.classList.contains('open')?'{—}':'{…}'}};header.appendChild(jsonToggle);
+  const jsonBlock=document.createElement('div');jsonBlock.className='trace-json-block';
+  const x={name:node.name,kind:node.kind,span_id:node.span_id,latency_ms:Math.round(node.latency_ms||0),status:node.status};if(node.attributes&&Object.keys(node.attributes).length)x.attributes=node.attributes;if(node.events&&node.events.length)x.events=node.events;jsonBlock.textContent=JSON.stringify(x,null,2);container.appendChild(jsonBlock);
+  if(evCount>0){const evDiv=document.createElement('div');evDiv.className='trace-events';node.events.forEach(ev=>{const evRow=document.createElement('div');evRow.className='trace-event';evRow.innerHTML='<span class="trace-event-name">▶ '+esc(ev.name)+'</span><span class="trace-event-attrs">'+(ev.attributes?JSON.stringify(ev.attributes):'')+'</span>';evDiv.appendChild(evRow)});container.appendChild(evDiv)}
   container.appendChild(header);
-
-  // Children
-  if(hasKids){
-    const kids = document.createElement('div'); kids.style.display = 'block';
-    node.children.forEach(c => kids.appendChild(buildNode(c,depth+1,totalMs)));
-    container.appendChild(kids);
-    header.addEventListener('click',function(e){
-      if(e.target.classList.contains('trace-json-toggle')||e.target.classList.contains('trace-evcnt')) return;
-      const disp = kids.style.display==='none'?'block':'none';
-      kids.style.display = disp; toggle.textContent = disp==='none'?'▶':'▼';
-    });
-  }
-
-  return container;
+  if(hasKids){const kids=document.createElement('div');kids.style.display='block';node.children.forEach(c=>kids.appendChild(buildNode(c,depth+1,totalMs)));container.appendChild(kids);header.addEventListener('click',function(e){if(e.target.classList.contains('trace-json-toggle')||e.target.classList.contains('trace-evcnt'))return;const disp=kids.style.display==='none'?'block':'none';kids.style.display=disp;toggle.textContent=disp==='none'?'▶':'▼'})}
+  return container
 }
 
 function updateStats(trace){
-  document.getElementById('sTotal').textContent = Math.round(trace.latency_ms||trace.attributes?.total_latency_ms||0)+'ms';
-  let plan=0,exec=0,verify=0;
-  if(trace.children){ trace.children.forEach(c=>{if(c.name==='phase:plan')plan=c.latency_ms||0;if(c.name==='phase:execute')exec=c.latency_ms||0;if(c.name==='phase:verify')verify=c.latency_ms||0;});}
-  document.getElementById('sPlan').textContent = Math.round(plan)+'ms';
-  document.getElementById('sExec').textContent = Math.round(exec)+'ms';
-  document.getElementById('sVerify').textContent = Math.round(verify)+'ms';
-  document.getElementById('sPrompt').textContent = trace.attributes?.total_prompt_tokens||'-';
-  document.getElementById('sComp').textContent = trace.attributes?.total_completion_tokens||'-';
-  document.getElementById('sSpans').textContent = allSpans.length;
-  document.getElementById('sRetries').textContent = trace.attributes?.retry_count||'0';
-  const v = trace.attributes?.verdict||'-';
-  const ve = document.getElementById('sVerdict'); ve.textContent = v; ve.className = 'stat-value '+(v==='pass'?'good':'bad');
+  document.getElementById('sTotal').textContent=Math.round(trace.latency_ms||trace.attributes&&trace.attributes.total_latency_ms||0)+'ms';
+  let plan=0,exec=0,verify=0;if(trace.children)trace.children.forEach(c=>{if(c.name==='phase:plan')plan=c.latency_ms||0;if(c.name==='phase:execute')exec=c.latency_ms||0;if(c.name==='phase:verify')verify=c.latency_ms||0});
+  document.getElementById('sPlan').textContent=Math.round(plan)+'ms';document.getElementById('sExec').textContent=Math.round(exec)+'ms';document.getElementById('sVerify').textContent=Math.round(verify)+'ms';
+  document.getElementById('sLLM').textContent=(trace.attributes&&trace.attributes.total_llm_calls||0)+'calls';
+  document.getElementById('sTools').textContent=(trace.attributes&&trace.attributes.tool_calls||0)+'/'+(trace.attributes&&trace.attributes.tool_errors||0)+'err';
+  document.getElementById('sTokens').textContent=(trace.attributes&&trace.attributes.total_prompt_tokens||0)+'↓/'+(trace.attributes&&trace.attributes.total_completion_tokens||0)+'↑';
+  document.getElementById('sRetries').textContent=trace.attributes&&trace.attributes.retry_count||'0';
+  const v=trace.attributes&&trace.attributes.verdict||'-';const ve=document.getElementById('sVerdict');ve.textContent=v;ve.className='stat-value '+(v==='pass'?'good':'bad')
 }
-
-function expandAll(){
-  document.querySelectorAll('.trace-tree').forEach(e=>e.style.display='block');
-  document.querySelectorAll('.trace-node > div').forEach(e=>{if(e.style)e.style.display='block'});
-  document.querySelectorAll('.trace-toggle').forEach(e=>e.textContent='▼');
-}
-function collapseAll(){
-  document.querySelectorAll('.trace-node > div:nth-child(2)').forEach(e=>{if(e.style)e.style.display='none'});
-  document.querySelectorAll('.trace-toggle').forEach(e=>{if(e.textContent==='▼')e.textContent='▶'});
-}
+function expandAll(){document.querySelectorAll('.trace-node > div:nth-child(2)').forEach(e=>{if(e.style)e.style.display='block'});document.querySelectorAll('.trace-toggle').forEach(e=>e.textContent='▼')}
+function collapseAll(){document.querySelectorAll('.trace-node > div:nth-child(2)').forEach(e=>{if(e.style)e.style.display='none'});document.querySelectorAll('.trace-toggle').forEach(e=>{if(e.textContent==='▼')e.textContent='▶'})}
 function switchTheme(){
-  const t=document.getElementById('theme').value;
-  const isLight=t==='light';
-  document.body.style.background=isLight?'#fff':'#0d1117';document.body.style.color=isLight?'#24292f':'#c9d1d9';
-  ['header','stat-bar','panel-right-header','panel-input'].forEach(c=>document.querySelectorAll('.'+c).forEach(e=>{e.style.background=isLight?'#f6f8fa':'#161b22';e.style.borderColor=isLight?'#d0d7de':'#30363d'}));
-  document.querySelectorAll('.chat-msg.user').forEach(e=>e.style.background=isLight?'#ddf4ff':'#1a2a3a');
-  document.querySelectorAll('.chat-msg.assistant').forEach(e=>e.style.background=isLight?'#dafbe1':'#1a2a1a');
-  document.querySelectorAll('.chat-msg.error').forEach(e=>e.style.background=isLight?'#ffebe9':'#3a1a1a');
-  document.querySelectorAll('.trace-root,.trace-root-header').forEach(e=>{e.style.background=isLight?'#f6f8fa':'#161b22';e.style.borderColor=isLight?'#d0d7de':'#21262d'});
-  document.querySelectorAll('.trace-json-block').forEach(e=>{e.style.background=isLight?'#f6f8fa':'#0d1117';e.style.borderColor=isLight?'#d0d7de':'#21262d';e.style.color=isLight?'#57606a':'#8b949e'});
+  const t=document.getElementById('theme').value;const L=t==='light';
+  document.body.style.background=L?'#fff':'#0d1117';document.body.style.color=L?'#24292f':'#c9d1d9';
+  ['header','stat-bar','panel-right-header','panel-input'].forEach(c=>document.querySelectorAll('.'+c).forEach(e=>{e.style.background=L?'#f6f8fa':'#161b22';e.style.borderColor=L?'#d0d7de':'#30363d'}));
+  document.querySelectorAll('.chat-msg.user').forEach(e=>e.style.background=L?'#ddf4ff':'#1a2a3a');document.querySelectorAll('.chat-msg.assistant').forEach(e=>e.style.background=L?'#dafbe1':'#1a2a1a');document.querySelectorAll('.chat-msg.error').forEach(e=>e.style.background=L?'#ffebe9':'#3a1a1a');
+  document.querySelectorAll('.trace-root,.trace-root-header').forEach(e=>{e.style.background=L?'#f6f8fa':'#161b22';e.style.borderColor=L?'#d0d7de':'#21262d'});document.querySelectorAll('.trace-json-block').forEach(e=>{e.style.background=L?'#f6f8fa':'#0d1117';e.style.borderColor=L?'#d0d7de':'#21262d';e.style.color=L?'#57606a':'#8b949e'})
 }
-
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 window.addEventListener('load',()=>{connect()});
 </script>
