@@ -42,7 +42,10 @@ async def handle_connection(
 
         if room_id is None:
             room_id = msg.get("room_id", "unknown")
-            session = await session_store.load(room_id)
+            try:
+                session = await session_store.load(room_id)
+            except Exception:
+                session = None
             if session is None:
                 session = create_session_from_connect(room_id)
 
@@ -131,7 +134,10 @@ async def handle_connection(
             if tasks:
                 session.last_skill = tasks[0].skill
                 session.last_target = tasks[0].target
-            await session_store.save(session)
+            try:
+                await session_store.save(session)
+            except Exception:
+                pass
 
             await websocket.send(json.dumps({
                 "type": "response", "id": msg_id,
