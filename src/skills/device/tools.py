@@ -2,45 +2,41 @@ from src.skills.base import Tool
 from src.skills.device.knowledge import DEVICE_CAPABILITIES, DEVICE_PARAM_SCHEMAS
 
 
-def _build_set_device_schema():
-    """Dynamically generate oneOf schema from DEVICE_CAPABILITIES + DEVICE_PARAM_SCHEMAS."""
-    variants = []
-    for device, caps in DEVICE_CAPABILITIES.items():
-        action_param_schemas = []
-        for action in caps["actions"]:
-            param_schema = DEVICE_PARAM_SCHEMAS.get(device, {}).get(action, {})
-            action_param_schemas.append({
-                "properties": {
-                    "action": {"const": action},
-                    "params": {
-                        "type": "object",
-                        "properties": param_schema,
-                        "additionalProperties": False,
-                    } if param_schema else {"type": "object", "additionalProperties": False},
-                },
-                "required": ["action"],
-            })
-        variants.append({
-            "properties": {
-                "device": {"const": device},
-            },
-            "oneOf": action_param_schemas,
-        })
-    return {
-        "type": "object",
-        "properties": {
-            "device": {"enum": list(DEVICE_CAPABILITIES.keys())},
-        },
-        "required": ["device", "action"],
-        "oneOf": variants,
-    }
+def _build_params_description():
+    """Build compact params description from DEVICE_PARAM_SCHEMAS."""
+    lines = []
+    for device, actions in DEVICE_PARAM_SCHEMAS.items():
+        for action, props in actions.items():
+            if props:
+                pdesc = ", ".join(
+                    f"{k}: {v.get('type', '?')}"
+                    + (f"[{v.get('minimum', '')}-{v.get('maximum', '')}]"
+                       if 'minimum' in v else '')
+                    + (f"({', '.join(v['enum'])})" if 'enum' in v else '')
+                    for k, v in props.items()
+                )
+                lines.append(f"  {device}.{action}: {{{pdesc}}}")
+    if not lines:
+        return ""
+    return "Device-specific params:\n" + "\n".join(lines)
 
 
 class SetDeviceStateTool(Tool):
     name = "set_device_state"
     description = "Set a device's power state, brightness, temperature, speed, color, or position."
     is_readonly = False
-    parameters = _build_set_device_schema()
+    parameters = {
+        "type": "object",
+        "properties": {
+            "device": {"enum": list(DEVICE_CAPABILITIES.keys())},
+            "action": {"type": "string"},
+            "params": {
+                "type": "object",
+                "description": _build_params_description(),
+            },
+        },
+        "required": ["device", "action"],
+    }
 
     async def execute(self, params: dict) -> dict:
         return {
