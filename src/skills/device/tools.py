@@ -1,15 +1,46 @@
 from src.skills.base import Tool
+from src.skills.device.knowledge import DEVICE_CAPABILITIES, DEVICE_PARAM_SCHEMAS
+
+
+def _build_set_device_schema():
+    """Dynamically generate oneOf schema from DEVICE_CAPABILITIES + DEVICE_PARAM_SCHEMAS."""
+    variants = []
+    for device, caps in DEVICE_CAPABILITIES.items():
+        action_param_schemas = []
+        for action in caps["actions"]:
+            param_schema = DEVICE_PARAM_SCHEMAS.get(device, {}).get(action, {})
+            action_param_schemas.append({
+                "properties": {
+                    "action": {"const": action},
+                    "params": {
+                        "type": "object",
+                        "properties": param_schema,
+                        "additionalProperties": False,
+                    } if param_schema else {"type": "object", "additionalProperties": False},
+                },
+                "required": ["action"],
+            })
+        variants.append({
+            "properties": {
+                "device": {"const": device},
+            },
+            "oneOf": action_param_schemas,
+        })
+    return {
+        "type": "object",
+        "properties": {
+            "device": {"enum": list(DEVICE_CAPABILITIES.keys())},
+        },
+        "required": ["device", "action"],
+        "oneOf": variants,
+    }
 
 
 class SetDeviceStateTool(Tool):
     name = "set_device_state"
     description = "Set a device's power state, brightness, temperature, speed, color, or position."
     is_readonly = False
-    parameters = {"type": "object", "properties": {
-        "device": {"enum": ["light", "ac", "curtain", "tv", "fan", "speaker", "fan_light", "projector"]},
-        "action": {"type": "string"},
-        "params": {"type": "object"},
-    }, "required": ["device", "action"]}
+    parameters = _build_set_device_schema()
 
     async def execute(self, params: dict) -> dict:
         return {

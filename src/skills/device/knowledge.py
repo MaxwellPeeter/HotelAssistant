@@ -36,6 +36,65 @@ DEVICE_CAPABILITIES = {
     },
 }
 
+DEVICE_PARAM_SCHEMAS = {
+    "light": {
+        "on": {"on": {"type": "boolean"}},
+        "off": {"on": {"type": "boolean"}},
+        "dim": {"brightness": {"type": "integer", "minimum": 0, "maximum": 100}},
+        "brighten": {"brightness": {"type": "integer", "minimum": 0, "maximum": 100}},
+        "set_color": {"color": {"enum": ["red", "orange", "green", "cyan", "blue", "purple", "yellow", "white"]}},
+        "set_color_temp": {"color_temp": {"enum": ["warm", "cool"]}},
+    },
+    "ac": {
+        "on": {"on": {"type": "boolean"}},
+        "off": {"on": {"type": "boolean"}},
+        "set_temp": {"temperature": {"type": "integer", "minimum": 10, "maximum": 30}},
+        "set_mode": {"mode": {"enum": ["auto", "manual"]}},
+        "set_fan_speed": {"fan_speed": {"type": "string"}},
+        "set_wind_dir": {"wind_dir": {"type": "string"}},
+    },
+    "curtain": {
+        "open": {"open": {"type": "integer", "minimum": 0, "maximum": 100}},
+        "close": {"open": {"type": "integer", "minimum": 0, "maximum": 100}},
+        "set_position": {"position": {"type": "integer", "minimum": 0, "maximum": 100}},
+    },
+    "tv": {
+        "on": {"on": {"type": "boolean"}},
+        "off": {"on": {"type": "boolean"}},
+        "set_volume": {"volume": {"type": "integer", "minimum": 0, "maximum": 100}},
+        "set_channel": {"channel": {"type": "integer"}},
+        "mute": {"mute": {"type": "boolean"}},
+        "unmute": {"mute": {"type": "boolean"}},
+    },
+    "fan": {
+        "on": {"on": {"type": "boolean"}},
+        "off": {"on": {"type": "boolean"}},
+        "set_speed": {"speed": {"enum": ["low", "mid", "high"]}},
+        "set_mode": {"mode": {"enum": ["forward", "reverse", "oscillate", "natural", "sleep", "normal"]}},
+    },
+    "speaker": {
+        "on": {"on": {"type": "boolean"}},
+        "off": {"on": {"type": "boolean"}},
+        "screen_on": {}, "screen_off": {},
+        "set_speaker_vol": {"speaker_vol": {"type": "integer", "minimum": 0, "maximum": 100}},
+        "set_music_vol": {"music_vol": {"type": "integer", "minimum": 0, "maximum": 100}},
+        "play": {}, "pause": {}, "stop": {}, "prev": {}, "next": {},
+        "mute": {"mute": {"type": "boolean"}},
+    },
+    "fan_light": {
+        "on": {"on": {"type": "boolean"}},
+        "off": {"on": {"type": "boolean"}},
+        "set_fan_gear": {"fan_gear": {"type": "integer", "minimum": 1, "maximum": 6}},
+        "set_fan_mode": {"fan_mode": {"type": "string"}},
+        "light_on": {}, "light_off": {},
+        "set_brightness": {"brightness": {"type": "integer", "minimum": 0, "maximum": 100}},
+        "set_color_temp": {"color_temp": {"enum": ["warm", "cool"]}},
+    },
+    "projector": {
+        "up": {}, "down": {},
+    },
+}
+
 SCENE_TRIGGERS = {
     "night_mode": {
         "keywords_zh": ["晚安", "我要睡了", "全关了", "把一切都关了", "睡觉", "睡了"],

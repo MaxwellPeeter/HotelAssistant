@@ -28,39 +28,10 @@ class DeviceSkill(Skill):
         ]
         self.prompt = self._build_prompt()
 
-    @staticmethod
-    def _param_example(device: str, action: str) -> dict:
-        """Return realistic params for a given device action."""
-        patterns = {
-            "on": {"on": True}, "off": {"on": False},
-            "dim": {"brightness": 40}, "brighten": {"brightness": 80},
-            "set_temp": {"temperature": 24},
-            "open": {"open": 100}, "close": {"open": 0},
-            "set_volume": {"volume": 30}, "mute": {"mute": True}, "unmute": {"mute": False},
-            "set_speed": {"speed": "mid"}, "set_color": {"color": "blue"},
-            "set_color_temp": {"color_temp": "warm"},
-            "play": {}, "pause": {}, "stop": {}, "prev": {}, "next": {},
-            "screen_on": {}, "screen_off": {}, "up": {}, "down": {},
-            "set_position": {"position": 50},
-            "set_fan_gear": {"fan_gear": 3},
-            "set_fan_speed": {"fan_speed": "high"},
-            "set_wind_dir": {"wind_dir": "auto"},
-        }
-        return patterns.get(action, {})
-
     def _build_prompt(self):
         device_names = list(DEVICE_CAPABILITIES.keys())
         action_names = [f"set_{d}" for d in device_names]
         action_list = ", ".join(action_names)
-
-        examples = []
-        for d in device_names:
-            actions = DEVICE_CAPABILITIES[d].get("actions", [])
-            for a in actions[:2]:  # first 2 actions per device as examples
-                p = json.dumps(self._param_example(d, a), ensure_ascii=False)
-                examples.append(
-                    f"- {d} {a} -> {{\"action\": \"set_{d}\", \"params\": {p}}}"
-                )
 
         return f"""你是酒店客房设备控制专家。Understand guest's natural language device commands.
 
@@ -84,15 +55,13 @@ class DeviceSkill(Skill):
 
 ## Command Format
 You MUST call the set_device_state tool for each device operation.
-After the tool returns success, produce the final JSON output.
+The tool's JSON Schema defines the exact params for each device+action combination.
 
-Available action names (derived from device list above): {action_list}
+Available action names: {action_list}
 
-The action parameter of set_device_state MUST be one of these exact names.
+Use one of these exact names as the "action" parameter when calling set_device_state.
 Do NOT use generic names like "set_position", "off", "on", or "adjust".
 Each device's action is "set_{{device}}".
-
-{chr(10).join(examples)}
 
 ## Output
 You MUST first call tools, then output final JSON:
